@@ -560,7 +560,8 @@ internal fun TvHomeScreen(
                     else -> !loading
                 }
                 anchor.copy(restoreReady = actionEntry == null &&
-                    (savedCardPresent || missingCardResolved))
+                    (if (anchor.afterContinueWatchingRemoval) returnSnapshotReady
+                    else savedCardPresent || missingCardResolved))
             },
             onCaptureRouteFocusAnchor = {
                 returnSnapshotReady = false
@@ -586,6 +587,26 @@ internal fun TvHomeScreen(
             media = entry.media,
             libraryStore = runtime.libraryStore,
             continueEntry = (entry as? TvHomeEntry.Resume)?.playback,
+            onBeforeRemoveContinueWatching = {
+                val rowIndex = displayRows.indexOfFirst { it.key == "continue-watching" }
+                val row = displayRows.getOrNull(rowIndex)
+                val cardIndex = row?.entries?.indexOfFirst { it.key == entry.key } ?: -1
+                if (row != null && cardIndex >= 0) {
+                    val target = row.entries.getOrNull(cardIndex + 1) ?: row.entries.getOrNull(cardIndex - 1)
+                    returnSnapshotReady = false
+                    retainedState.routeFocusAnchor = HomeRouteFocusAnchor(
+                        rowKey = row.key,
+                        cardKey = target?.key ?: entry.key,
+                        cardIndex = cardIndex,
+                        horizontal = TvHomeFocusMemory.horizontalPositionByRow[row.key]
+                            ?: TvHomeHorizontalPosition(0, 0),
+                        verticalIndex = rowIndex,
+                        verticalOffset = 0,
+                        capturedRowIndex = rowIndex,
+                        afterContinueWatchingRemoval = true,
+                    )
+                }
+            },
             onOpenDetails = { onOpenMedia(entry.media) },
             onChanged = {
                 returnSnapshotReady = false
