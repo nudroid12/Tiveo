@@ -1575,7 +1575,7 @@ internal fun MediaDetailsScreen(
                         sourceDiscoveryCompleted = !snapshot.searching
                         if (sourceDiscoveryCompleted) {
                             failedSourceVideoIds =
-                                if (visibleStreams.any { it.isManuallyPlayable }) {
+                                if (visibleStreams.any { it.isDirectPlayable }) {
                                     failedSourceVideoIds - targetVideoId
                                 } else {
                                     failedSourceVideoIds + targetVideoId
@@ -1622,7 +1622,7 @@ internal fun MediaDetailsScreen(
                 loadingStreams = false
                 sourceDiscoveryCompleted = true
                 failedSourceVideoIds =
-                    if (sourcePickerStreams.orEmpty().any { it.isManuallyPlayable }) {
+                    if (sourcePickerStreams.orEmpty().any { it.isDirectPlayable }) {
                         failedSourceVideoIds - targetVideoId
                     } else {
                         failedSourceVideoIds + targetVideoId
@@ -2010,9 +2010,7 @@ internal fun MediaDetailsScreen(
                         val videoId =
                             selectedVideoId(item, selectedEpisode)
 
-                        if (source.isWebPlayable) {
-                            com.vueo.shared.core.player.WebEmbedActivity.open(context, source)
-                        } else if (
+                        if (
                             videoId != null &&
                             source.isDirectPlayable
                         ) {
