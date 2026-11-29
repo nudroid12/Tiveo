@@ -4,7 +4,6 @@ import com.vueo.shared.core.diagnostics.PerformanceDiagnostics
 import com.vueo.tv.ui.motion.tvTunedSpec
 import com.vueo.tv.ui.motion.TvMotionGroup
 import com.vueo.tv.ui.motion.TvMotion
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,8 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,7 +46,7 @@ internal fun TvHomePresentation(
     onCatalogPageNeeded: (TvHomeRow, Int) -> Boolean,
     catalogOnly: Boolean,
     canToggleCatalogOnly: Boolean,
-    onToggleCatalogOnly: (HomeRouteFocusAnchor) -> Unit,
+    onToggleCatalogOnly: () -> Unit,
     artworkApiKey: String,
     loading: Boolean,
     error: String?,
@@ -96,29 +92,14 @@ internal fun TvHomePresentation(
     var firstLeftPress by remember { mutableLongStateOf(0L) }
     var catalogFocus by remember { mutableStateOf<TvHomeEntry?>(null) }
 
-    val catalogProgress = remember { Animatable(if (catalogOnly) 1f else 0f) }
-    val catalogHasOpacity by remember { derivedStateOf { catalogProgress.value > 0f } }
-    val catalogVisible = catalogOnly || catalogHasOpacity
-    val catalogExiting = catalogVisible && !catalogOnly
-    LaunchedEffect(catalogOnly, active) {
-        firstLeftPress = 0L
-        val target = if (catalogOnly) 1f else 0f
-        if (active) {
-            catalogProgress.animateTo(target, tween(
-                durationMillis = if (catalogOnly) 180 else 130,
-                easing = TvMotion.EaseOut,
-            ))
-        } else {
-            catalogProgress.snapTo(target)
-        }
-    }
+    LaunchedEffect(catalogOnly) { firstLeftPress = 0L }
 
     LaunchedEffect(active, navigationVisible, routeReturnPending) {
         if (!active || navigationVisible || routeReturnPending) firstLeftPress = 0L
     }
 
-    LaunchedEffect(catalogOnly, catalogVisible, active, focusedEntry?.key, verticalMotionActive, navigationOwnsFocus) {
-        if (!catalogVisible) catalogFocus = null
+    LaunchedEffect(catalogOnly, active, focusedEntry?.key, verticalMotionActive, navigationOwnsFocus) {
+        if (!catalogOnly) catalogFocus = null
         if (!catalogOnly || !active || verticalMotionActive || navigationOwnsFocus) return@LaunchedEffect
         val entry = focusedEntry ?: return@LaunchedEffect
         delay((140L - (SystemClock.uptimeMillis() - lastNavigationAt)).coerceAtLeast(0L))
@@ -281,7 +262,17 @@ internal fun TvHomePresentation(
         }
 
         val catalogHeaderHeight = 54.dp
-        if (!catalogOnly) {
+        if (catalogOnly) {
+            val media = catalogFocus?.media
+            TvRetainedArtwork(media?.background ?: media?.poster, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .74f)))
+            if (!navigationVisible) {
+                Text("Home", color = TvDesign.White, fontSize = 20.sp,
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 28.dp, top = 14.dp))
+                Text("Catalog Only", color = TvDesign.White.copy(alpha = .82f), fontSize = 14.sp,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 32.dp, top = 17.dp))
+            }
+        } else {
             TvModernHomeHero(
                 scene = heroScene,
                 heroHeight = heroHeight,
@@ -291,31 +282,18 @@ internal fun TvHomePresentation(
                 logoHeight = logoHeight,
             )
         }
-        if (catalogVisible) {
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = catalogProgress.value }) {
-                val media = catalogFocus?.media
-                TvRetainedArtwork(media?.background ?: media?.poster, Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .74f)))
-                if (!navigationVisible) {
-                    Text("Home", color = TvDesign.White, fontSize = 20.sp,
-                        modifier = Modifier.align(Alignment.TopStart).padding(start = 28.dp, top = 14.dp))
-                    Text("Catalog Only", color = TvDesign.White.copy(alpha = .82f), fontSize = 14.sp,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(end = 32.dp, top = 17.dp))
-                }
-            }
-        }
 
         when {
             rows.isNotEmpty() -> {
                 TvModernHomeRows(
                     rows = rows,
                     rowsLayout = HomeRowsLayout(
-                        viewportHeight = if (catalogVisible) {
+                        viewportHeight = if (catalogOnly) {
                             (screenHeight - catalogHeaderHeight).coerceAtLeast(1.dp)
                         } else rowsViewportHeight,
-                        bottomPadding = if (catalogVisible) 24.dp else rowsViewportHeight,
-                        startPadding = if (catalogVisible) 28.dp else contentStartPadding,
-                        portraitCards = catalogVisible,
+                        bottomPadding = if (catalogOnly) 24.dp else rowsViewportHeight,
+                        startPadding = if (catalogOnly) 28.dp else contentStartPadding,
+                        portraitCards = catalogOnly,
                         fixedFocus = TvHomeFocusPreferences.isFixed(context),
                     ),
                     contentFocusRequester = contentFocusRequester,
@@ -323,7 +301,7 @@ internal fun TvHomePresentation(
                     contentReturnToken = contentReturnToken,
                     active = active,
                     routeReturnPending = routeReturnPending,
-                    routeFocusAnchor = routeFocusAnchor.takeUnless { catalogExiting },
+                    routeFocusAnchor = routeFocusAnchor,
                     onCaptureRouteFocusAnchor = onCaptureRouteFocusAnchor,
                     onRouteFocusRestored = onRouteFocusRestored,
                     navigationVisible = navigationVisible,
@@ -331,11 +309,11 @@ internal fun TvHomePresentation(
                     onContentFocused = onContentFocused,
                     onVerticalMotionChanged = { verticalMotionActive = it },
                     onUpFromFirstRow = onOpenNavigation,
-                    onLeftAtRowStart = if (canToggleCatalogOnly && !catalogExiting) ({ anchor ->
+                    onLeftAtRowStart = if (canToggleCatalogOnly) ({
                         val now = SystemClock.uptimeMillis()
                         if (firstLeftPress != 0L && now - firstLeftPress <= 280L) {
                             firstLeftPress = 0L
-                            onToggleCatalogOnly(anchor)
+                            onToggleCatalogOnly()
                         } else {
                             firstLeftPress = now
                         }
@@ -362,14 +340,8 @@ internal fun TvHomePresentation(
                     },
                     onOpen = onOpen,
                     onPosterLongClick = onLongClick,
-                    modifier = if (catalogVisible) {
-                        Modifier.align(Alignment.TopStart)
-                            .padding(top = catalogHeaderHeight)
-                            .graphicsLayer {
-                                alpha = catalogProgress.value
-                                translationY = if (catalogOnly) 12.dp.toPx() * (1f - alpha) else 0f
-                            }
-                            .onPreviewKeyEvent { catalogExiting }
+                    modifier = if (catalogOnly) {
+                        Modifier.align(Alignment.TopStart).padding(top = catalogHeaderHeight)
                     } else Modifier.align(Alignment.BottomStart),
                 )
             }
