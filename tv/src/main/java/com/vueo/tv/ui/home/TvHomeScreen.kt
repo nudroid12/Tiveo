@@ -556,11 +556,14 @@ internal fun TvHomeScreen(
                 }
                 val missingCardResolved = when (anchor.rowKey) {
                     NEW_EPISODES_ROW_KEY -> newEpisodesReady
-                    "continue-watching" -> returnSnapshotReady
+                    "continue-watching" -> returnSnapshotReady &&
+                        retainedState.libraryHydrationRefreshToken == refreshToken &&
+                        retainedState.libraryHydrationRevision == libraryRevision &&
+                        retainedState.libraryHydrationProfileId == activeProfileId
                     else -> !loading
                 }
                 anchor.copy(restoreReady = actionEntry == null &&
-                    (if (anchor.afterContinueWatchingRemoval) returnSnapshotReady
+                    (if (anchor.rowKey == "continue-watching") missingCardResolved
                     else savedCardPresent || missingCardResolved))
             },
             onCaptureRouteFocusAnchor = {
@@ -603,7 +606,6 @@ internal fun TvHomeScreen(
                         verticalIndex = rowIndex,
                         verticalOffset = 0,
                         capturedRowIndex = rowIndex,
-                        afterContinueWatchingRemoval = true,
                     )
                 }
             },
