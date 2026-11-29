@@ -61,6 +61,7 @@ class TvHomeRetainedState internal constructor(runtime: TvRuntime) {
     // Lives above the route composition: Sources may dispose the Home UI.
     internal var routeFocusAnchor by mutableStateOf<HomeRouteFocusAnchor?>(null)
     internal var catalogOnlyProfileId by mutableStateOf<String?>(null)
+    internal var catalogOpener: HomeRouteFocusAnchor? = null
 
     internal var catalogPagination by mutableStateOf(TvHomeCatalogPagination())
 
@@ -440,9 +441,15 @@ internal fun TvHomeScreen(
     }
     val hasHomeRows = railRows.any { it.entries.isNotEmpty() }
     val catalogOnly = retainedState.catalogOnlyProfileId == activeProfileId && hasHomeRows
-    fun toggleCatalogOnly() {
-        if (hasHomeRows) {
-            retainedState.catalogOnlyProfileId = if (catalogOnly) null else activeProfileId
+    fun toggleCatalogOnly(opener: HomeRouteFocusAnchor? = null) {
+        if (!hasHomeRows) return
+        if (catalogOnly) {
+            retainedState.routeFocusAnchor = retainedState.catalogOpener
+            retainedState.catalogOpener = null
+            retainedState.catalogOnlyProfileId = null
+        } else {
+            retainedState.catalogOpener = opener
+            retainedState.catalogOnlyProfileId = activeProfileId
         }
     }
     val visibleContinueWatchingCount =
@@ -517,6 +524,7 @@ internal fun TvHomeScreen(
 
     BackHandler(enabled = active) {
         if (catalogOnly) toggleCatalogOnly()
+        else if (routeReturnPending) return@BackHandler
         else if (topBar.hasFocus) onBack() else focusTopBar()
     }
 
