@@ -191,6 +191,7 @@ import com.vueo.mobile.core.extensions.AddonCategory
 import com.vueo.mobile.core.extensions.ExtensionInstaller
 import com.vueo.mobile.core.extensions.primaryAddonCategory
 import com.vueo.mobile.core.extensions.ExtensionKind
+import com.vueo.shared.core.extensions.AddonInstallationIdentity
 import com.vueo.mobile.core.extensions.MediaExtension
 import com.vueo.mobile.core.extensions.UnifiedMediaEngine
 import com.vueo.mobile.core.extensions.SourceRanker
@@ -406,22 +407,32 @@ internal fun HomeScreen(
                 .disabledCatalogKeys()
         }
 
-    fun arrangeHomeRows(catalogRows: List<CatalogRow>): List<CatalogRow> {
-        val activeKeys = HomeCatalogPolicy.defaultOrder(engine.activeStremioAddons()).toSet()
-        val disabledAddons = engine.stremioAddons()
-            .filterNot { engine.isExtensionEnabled(it.descriptor.installationId) }.map { it.descriptor.installationId }
-        val validRows = catalogRows.filter { row ->
-            if (addonsPrepared) row.id in activeKeys
-            else com.vueo.shared.core.extensions.AddonInstallationIdentity.isScopedCatalogKey(row.id) && disabledAddons.none { row.id.startsWith("$it:") }
+    val disabledAddonIds = remember(engine, homeAddonStore, contentVersion, addonsPrepared) {
+        val configuredUrls = homeAddonStore.manifestUrls()
+        val installed = engine.stremioAddons()
+        buildSet {
+            // The installation key is derived from the URL, even before its manifest loads.
+            (configuredUrls + installed.map { it.descriptor.baseUrl }).distinct().forEach { url ->
+                if (!homeAddonStore.isAddonEnabled(url)) {
+                    add(AddonInstallationIdentity.key(ExtensionKind.STREMIO_ADDON, "", url))
+                }
+            }
+            installed.forEach { addon ->
+                if (!engine.isExtensionEnabled(addon.descriptor.installationId) ||
+                    !homeAddonStore.isAddonEnabled(addon.descriptor.baseUrl)
+                ) {
+                    add(addon.descriptor.installationId)
+                }
+            }
         }
-        return HomeCatalogPolicy.orderRows(
-            rows = engine.filterVisibleRows(validRows),
-            catalogOrder = homeAddonStore.catalogOrder(),
-            disabledCatalogKeys = homeAddonStore.disabledCatalogKeys(),
-            defaultCatalogOrder = HomeCatalogPolicy.defaultOrder(engine.stremioAddons()),
-            random = homeAddonStore.randomCatalogOrder(),
-        )
     }
+    val defaultCatalogOrder = remember(engine, contentVersion, addonsPrepared) {
+        HomeCatalogPolicy.defaultOrder(engine.stremioAddons())
+    }
+    val activeCatalogKeys = remember(engine, contentVersion, addonsPrepared) {
+        HomeCatalogPolicy.defaultOrder(engine.activeStremioAddons()).toSet()
+    }
+    val randomCatalogOrder = remember(homeAddonStore, contentVersion) { homeAddonStore.randomCatalogOrder() }
 
     val profileStore =
         remember {
@@ -459,28 +470,33 @@ internal fun HomeScreen(
     // each LazyRow's default rememberLazyListState across route/tab disposal.
     val listState = rememberLazyListState()
 
-    var rows by remember(
-        contentVersion,
-        catalogOrder,
-        disabledCatalogKeys,
-    ) {
-        val restoredRows =
-            retainedState.catalogRows
-                .ifEmpty {
-                    CatalogDiscoveryCache
-                        .home(
-                            allowStale = true
-                        )
-                        .orEmpty()
-                }
-
+    var catalogRows by remember(retainedState) {
         mutableStateOf(
-            arrangeHomeRows(restoredRows)
+            retainedState.catalogRows.ifEmpty {
+                CatalogDiscoveryCache.home(allowStale = true).orEmpty()
+            }
+        )
+    }
+    val rows = remember(
+        catalogRows, disabledAddonIds, disabledCatalogKeys, activeCatalogKeys, addonsPrepared,
+        catalogOrder, defaultCatalogOrder, randomCatalogOrder, activeProfileId, contentVersion,
+    ) {
+        val allowedRows = catalogRows.filter { row ->
+            row.id.substringBefore(':') !in disabledAddonIds &&
+                if (addonsPrepared) row.id in activeCatalogKeys
+                else AddonInstallationIdentity.isScopedCatalogKey(row.id)
+        }
+        HomeCatalogPolicy.orderRows(
+            rows = engine.filterVisibleRows(allowedRows),
+            catalogOrder = catalogOrder,
+            disabledCatalogKeys = disabledCatalogKeys,
+            defaultCatalogOrder = defaultCatalogOrder,
+            random = randomCatalogOrder,
         )
     }
 
-    LaunchedEffect(rows) {
-        retainedState.catalogRows = rows
+    LaunchedEffect(catalogRows) {
+        retainedState.catalogRows = catalogRows
     }
 
     // Metadata repair is optional background work. Wait until Home has actual
@@ -542,10 +558,7 @@ internal fun HomeScreen(
         )
     }
 
-    LaunchedEffect(
-        contentVersion,
-        addonsPrepared,
-    ) {
+    LaunchedEffect(contentVersion, addonsPrepared, booting, activeProfileId) {
         val cachedRows =
             CatalogDiscoveryCache
                 .home(
@@ -554,8 +567,7 @@ internal fun HomeScreen(
                 .orEmpty()
 
         if (cachedRows.isNotEmpty()) {
-            rows =
-                arrangeHomeRows(cachedRows)
+            catalogRows = mergeHomeCatalogRows(baseline = catalogRows, fresh = cachedRows)
         }
 
         if (booting) {
@@ -592,7 +604,7 @@ internal fun HomeScreen(
             rows.isEmpty()
         error = null
 
-        val refreshBaseline = rows
+        val refreshBaseline = catalogRows
 
         runCatching {
             engine.loadCatalogRows(
@@ -604,17 +616,14 @@ internal fun HomeScreen(
                     disabledCatalogKeys,
                 onPartial = { partialRows ->
                     if (partialRows.isNotEmpty()) {
-                        rows =
-                            arrangeHomeRows(
-                                mergeHomeCatalogRows(baseline = refreshBaseline, fresh = partialRows),
-                            )
+                        catalogRows = mergeHomeCatalogRows(baseline = refreshBaseline, fresh = partialRows)
                         loading = false
                     }
                 },
             )
         }.onSuccess {
             fresh ->
-            rows = arrangeHomeRows(fresh)
+            catalogRows = fresh
             if (fresh.isNotEmpty() && profileStore.kidsAgeLimit() == null) {
                 CatalogDiscoveryCache
                     .persistHome(
@@ -639,8 +648,7 @@ internal fun HomeScreen(
             if (
                 rows.isEmpty()
             ) {
-                rows =
-                    arrangeHomeRows(CatalogDiscoveryCache.home(allowStale = true).orEmpty())
+                catalogRows = CatalogDiscoveryCache.home(allowStale = true).orEmpty()
             }
 
             retainedState.loadedContentVersion =
@@ -753,8 +761,12 @@ internal fun HomeScreen(
     }
 
     val visibleNewEpisodes = if (newEpisodesEnabled) newEpisodes.filter { engine.allowsContent(it.media) } else emptyList()
-    val visibleFeaturedItems = engine.filterVisible(featuredItems)
-    val catalogRows = engine.filterVisibleRows(rows + traktRows)
+    val visibleFeaturedItems = remember(featuredItems, rows) {
+        val allowedTitles = rows.asSequence().flatMap { it.items.asSequence() }
+            .map { it.type to it.id }.toSet()
+        engine.filterVisible(featuredItems.filter { (it.type to it.id) in allowedTitles })
+    }
+    val displayedCatalogRows = engine.filterVisibleRows(rows + traktRows)
     val savedFeatured = remember(visibleFeaturedItems, libraryVersion) {
         visibleFeaturedItems.filter(libraryStore::isWatchlisted).map { it.homeFeaturedKey() }.toSet()
     }
@@ -944,7 +956,7 @@ internal fun HomeScreen(
             )
         }
             items(
-            items = catalogRows,
+            items = displayedCatalogRows,
             key = {
                 "catalog:${it.id}"
             },
