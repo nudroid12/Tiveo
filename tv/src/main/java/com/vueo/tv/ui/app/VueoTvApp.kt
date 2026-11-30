@@ -1231,7 +1231,6 @@ fun VueoTvApp(
     ) {
         CompositionLocalProvider(
             LocalTvModalFocusHost provides modalFocusHost,
-            tvCatalogFocusScroll(),
         ) {
         Box(
             modifier = Modifier.fillMaxSize().background(TvDesign.Black)
