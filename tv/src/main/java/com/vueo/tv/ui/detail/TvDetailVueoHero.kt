@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -83,7 +82,7 @@ import com.vueo.tv.R
 import com.vueo.tv.ui.TvDesign
 import com.vueo.tv.ui.TvNetworkImage
 
-private const val VueoHeroContentWidth = .54f
+private val VueoHeroContentWidth = .50f
 private val VueoHeroActionSize = 44.dp
 
 @Composable
@@ -128,18 +127,19 @@ internal fun VueoDetailHero(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = heroHeight)
+            .height(heroHeight)
             .padding(
                 start = VueoDetailHorizontalPadding,
                 end = VueoDetailHorizontalPadding,
                 top = 24.dp,
-                bottom = 26.dp,
+                bottom = 32.dp,
             ),
         verticalArrangement = Arrangement.Bottom,
     ) {
         VueoHeroTitle(
             title = item.name,
             logoUrl = state.vueoExtras.logo,
+            artworkLoading = state.titleArtworkLoading,
         )
 
         if (item.genres.isNotEmpty()) {
@@ -221,7 +221,7 @@ internal fun VueoDetailHero(
 
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
         val status = state.vueoExtras.status?.trim()?.takeIf(String::isNotBlank)
         val releaseMeta = listOfNotNull(releaseDate) + secondaryMeta
@@ -239,21 +239,22 @@ internal fun VueoDetailHero(
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                 }
             }
         }
 
+        Spacer(Modifier.height(8.dp))
+
         if (creditLines.isNotEmpty()) {
-            Spacer(Modifier.height(14.dp))
             Column(
                 modifier = Modifier.fillMaxWidth(VueoHeroContentWidth),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                creditLines.forEach { credit ->
+                creditLines.groupBy { it.names }.forEach { (names, roles) ->
                     Text(
-                        text = "${credit.label}: ${credit.names.joinToString(", ")}",
+                        text = "${roles.joinToString(" & ") { it.label }}: ${names.joinToString(", ")}",
                         color = TvDesign.White.copy(alpha = .76f),
                         fontSize = 14.sp,
                         lineHeight = 18.sp,
@@ -272,10 +273,11 @@ internal fun VueoDetailHero(
 private fun VueoHeroTitle(
     title: String,
     logoUrl: String?,
+    artworkLoading: Boolean,
 ) {
-    var logoLoadFailed by remember(logoUrl) { mutableStateOf(false) }
-    Box(Modifier.width(320.dp).height(104.dp), contentAlignment = Alignment.CenterStart) {
-        if (!logoUrl.isNullOrBlank() && !logoLoadFailed) {
+    // Keep the logo within the leading margin, independent of the Play button's width.
+    Box(Modifier.width(300.dp).height(100.dp), contentAlignment = Alignment.CenterStart) {
+        if (!logoUrl.isNullOrBlank()) {
             TvNetworkImage(
                 url = logoUrl,
                 contentDescription = title,
@@ -286,14 +288,13 @@ private fun VueoHeroTitle(
                 alignment = Alignment.CenterStart,
                 fallback = Color.Transparent,
                 highPriority = true,
-                onLoadResult = { success -> logoLoadFailed = !success },
             )
-        } else {
+        } else if (!artworkLoading) {
             Text(
-                text = title,
+                text = title.uppercase(),
                 color = TvDesign.White,
-                fontSize = 40.sp,
-                lineHeight = 43.sp,
+                fontSize = 32.sp,
+                lineHeight = 42.sp,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

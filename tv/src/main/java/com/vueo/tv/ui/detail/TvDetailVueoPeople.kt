@@ -86,9 +86,7 @@ import com.vueo.tv.ui.motion.TvMotion
 
 private enum class VueoPeopleTab { CAST, RELATED, TRAILER }
 
-private val VueoCastPortraitWidth = 100.dp
-private val VueoCastPortraitHeight = 125.dp
-private val VueoCastPortraitShape = RoundedCornerShape(12.dp)
+private val VueoCastCircle = 100.dp
 private val VueoCastItemWidth = 150.dp
 private val VueoRelatedWidth = 260.dp
 private val VueoRelatedHeight = 146.dp
@@ -344,9 +342,8 @@ private fun VueoCastMember(
     ) {
         Box(
             modifier = Modifier
-                .width(VueoCastPortraitWidth)
-                .height(VueoCastPortraitHeight)
-                .clip(VueoCastPortraitShape)
+                .size(VueoCastCircle)
+                .clip(CircleShape)
                 .background(
                     if (focused) TvDesign.Accent.copy(alpha = .13f)
                     else TvDesign.SurfaceRaised,
@@ -354,7 +351,7 @@ private fun VueoCastMember(
                 .border(
                     width = if (focused) 2.dp else 0.dp,
                     color = if (focused) TvDesign.Focus else Color.Transparent,
-                    shape = VueoCastPortraitShape,
+                    shape = CircleShape,
                 ),
             contentAlignment = Alignment.Center,
         ) {
@@ -616,7 +613,7 @@ internal fun VueoDetailRelatedSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 7.dp, bottom = 6.dp),
+            .padding(top = 7.dp),
     ) {
         VueoDetailSectionTitle("More Like This")
         Spacer(Modifier.height(5.dp))
