@@ -2,9 +2,11 @@ package com.vueo.tv.home
 
 import com.vueo.tv.ui.TvDesign
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -31,12 +32,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -46,9 +47,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -136,8 +134,6 @@ internal fun TiveoTopBar(
     onReturnToContent: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var barBounds by remember { mutableStateOf<Rect?>(null) }
-    val tabBounds = remember { mutableStateMapOf<String, Rect>() }
     var groupHasFocus by remember { mutableStateOf(false) }
     var retainedBarFocus by remember { mutableStateOf(false) }
     LaunchedEffect(groupHasFocus) {
@@ -161,8 +157,7 @@ internal fun TiveoTopBar(
         modifier = modifier
             .fillMaxWidth()
             .height(TiveoTopBarHeight)
-            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .92f), Color.Transparent)))
-            .onGloballyPositioned { barBounds = it.boundsInRoot() },
+            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .92f), Color.Transparent))),
     ) {
         Row(
             modifier = Modifier
@@ -215,13 +210,13 @@ internal fun TiveoTopBar(
                         .semantics { this.selected = isSelected }
                         .clickable(role = Role.Tab) {
                             if (state.settingsPanelTransition) return@clickable
-                        when (tab) {
+                            when (tab) {
                                 selected -> onReturnToContent()
                                 else -> onNavigate(tab)
                             }
                         }
-                        .onGloballyPositioned { tabBounds[tab] = it.boundsInRoot() }
                         .width(IntrinsicSize.Max)
+                        .then(tiveoTabIndicator(isSelected, isFocused))
                         .padding(horizontal = 10.dp, vertical = 7.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -237,31 +232,52 @@ internal fun TiveoTopBar(
             }
         }
 
+    }
+}
 
-        val bounds = barBounds
-        val selectedBounds = tabBounds[selected]
-        if (bounds != null && selectedBounds != null) {
-            val center by animateFloatAsState(
-                targetValue = selectedBounds.center.x - bounds.left,
-                animationSpec = tween(durationMillis = 180),
-                label = "tabUnderlineCenter",
-            )
-            val width by animateFloatAsState(
-                targetValue = (selectedBounds.width - with(LocalDensity.current) { 20.dp.toPx() }).coerceAtLeast(0f) * .60f,
-                animationSpec = tween(durationMillis = 210),
-                label = "tabUnderlineWidth",
-            )
-            Canvas(Modifier.matchParentSize()) {
-                val y = selectedBounds.bottom - bounds.top - 3.dp.toPx()
-                val halfWidth = (width - 2.dp.toPx()).coerceAtLeast(0f) / 2f
-                drawLine(
-                    color = TvDesign.Accent.copy(alpha = barAlpha),
-                    start = Offset(center - halfWidth, y),
-                    end = Offset(center + halfWidth, y),
-                    strokeWidth = 2.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
+private enum class TabIndicator { Hidden, Focused, Selected }
+
+@Composable
+private fun tiveoTabIndicator(selected: Boolean, focused: Boolean): Modifier {
+    val indicator = when {
+        selected -> TabIndicator.Selected
+        focused -> TabIndicator.Focused
+        else -> TabIndicator.Hidden
+    }
+    val transition = updateTransition(indicator, label = "topBarTabIndicator")
+    val lineFraction by transition.animateFloat(
+        transitionSpec = { tween(durationMillis = 210) },
+        label = "topBarTabLine",
+    ) { if (it == TabIndicator.Selected) 1f else 0f }
+    val dotFraction by transition.animateFloat(
+        transitionSpec = {
+            if (initialState == TabIndicator.Selected || targetState == TabIndicator.Selected) {
+                tween(durationMillis = 210)
+            } else {
+                snap()
             }
+        },
+        label = "topBarTabDot",
+    ) { if (it == TabIndicator.Focused) 1f else 0f }
+
+    return Modifier.drawBehind {
+        val lineWidth = (size.width - 20.dp.toPx()).coerceAtLeast(0f) * .60f
+        val width = lineWidth * lineFraction + 4.dp.toPx() * dotFraction
+        if (width <= 0f) return@drawBehind
+
+        val center = Offset(size.width / 2f, size.height - 3.dp.toPx())
+        val strokeWidth = 2.dp.toPx() * (1f + dotFraction)
+        if (width <= strokeWidth) {
+            drawCircle(color = TvDesign.Accent, radius = width / 2f, center = center)
+        } else {
+            val halfLength = (width - strokeWidth) / 2f
+            drawLine(
+                color = TvDesign.Accent,
+                start = center.copy(x = center.x - halfLength),
+                end = center.copy(x = center.x + halfLength),
+                strokeWidth = strokeWidth,
+                cap = StrokeCap.Round,
+            )
         }
     }
 }
