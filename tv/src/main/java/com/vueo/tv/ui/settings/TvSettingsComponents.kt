@@ -1,5 +1,6 @@
 package com.vueo.tv.settings
 
+import com.vueo.tv.ui.motion.revealFocusItem
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsets
 import com.vueo.tv.ui.rememberTvOkToEdit
@@ -284,7 +285,7 @@ internal fun TvSettingsMasterDetailShell(
             return false
         }
         shellScope.launch {
-            categoryListState.scrollToItem(index)
+            categoryListState.revealFocusItem(index)
             withFrameNanos { }
             if (lastPane == "category" && !topBar.hasFocus && panelKey == currentPanelKey) {
                 runCatching { requester.requestFocus() }
