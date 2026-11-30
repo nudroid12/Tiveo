@@ -1,7 +1,6 @@
 package com.vueo.tv.detail
 
 import com.vueo.tv.ui.motion.tvFixedRowFocus
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalDensity
@@ -31,6 +30,7 @@ import androidx.compose.foundation.relocation.BringIntoViewResponder
 import androidx.compose.foundation.relocation.bringIntoViewResponder
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -130,7 +129,6 @@ internal fun TvDetailPresentation(
     val seasonRequester = remember(mediaKey) { FocusRequester() }
     val episodeRequester = remember(mediaKey) { FocusRequester() }
     val peopleContentRequester = remember(mediaKey) { FocusRequester() }
-    val lastPeopleCardRequester = remember(mediaKey) { FocusRequester() }
     val relatedContentRequester = remember(mediaKey) { FocusRequester() }
 
     val people = remember(state.item) {
@@ -166,32 +164,20 @@ internal fun TvDetailPresentation(
     LaunchedEffect(active) {
         if (!active) navigationJob?.cancel()
     }
-    suspend fun requestSectionFocus(target: FocusRequester, attempts: Int = 8): Boolean {
-        repeat(attempts) {
-            if (runCatching { target.requestFocus() }.getOrDefault(false)) return true
-            withFrameNanos { }
-        }
-        return false
-    }
-
-    fun revealAndFocus(index: Int, target: FocusRequester, forceReveal: Boolean = false) {
-        // Cast and recommendations own their horizontal relocation. Place their
-        // whole section before moving focus so the tabs and headings stay visible.
-        val enteringPeople = target == peopleContentRequester
-        val topAligned = enteringPeople || target == relatedContentRequester
-        val explicitReveal = forceReveal || topAligned
+    fun revealAndFocus(index: Int, target: FocusRequester) {
+        // Latest navigation replaces the previous center/reveal animation.
+        // Attached targets use normal focus relocation, as in Nuvio.
         val generation = ++navigationGeneration
         navigationJob?.cancel()
         movingBetweenSections = false
-        if (!explicitReveal && index != 0 && runCatching { target.requestFocus() }.getOrDefault(false)) return
+        if (index != 0 && runCatching { target.requestFocus() }.getOrDefault(false)) return
         movingBetweenSections = true
         navigationJob = navigationScope.launch {
             try {
                 val viewport = listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset
+                // Reveal the next lazy item before requesting its not-yet-attached focus node.
                 val visibleItem = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
-                if (topAligned) {
-                    listState.scrollToItem(index)
-                } else if (visibleItem != null) {
+                if (visibleItem != null) {
                     val destinationOffset = if (index == 0) 0 else
                         (viewport * .42f - visibleItem.size / 2f).toInt()
                     // Place the row before focusing it, without waiting for a scroll animation.
@@ -199,55 +185,36 @@ internal fun TvDetailPresentation(
                 } else {
                     listState.scrollToItem(index, if (index == 0) 0 else -viewport / 2)
                 }
-                val restored = enteringPeople && forceReveal && requestSectionFocus(lastPeopleCardRequester, 3)
-                val focused = restored || requestSectionFocus(target)
-                if (!focused && explicitReveal && navigationGeneration == generation) {
-                    // Metadata may have shifted the section while the row was
-                    // being revealed. Retry after an explicit lazy-list placement.
-                    listState.scrollToItem(index)
-                    if (!requestSectionFocus(target) && navigationGeneration == generation) {
-                        // A removed or unloaded row must not leave the remote
-                        // trapped on a detached focus node.
-                        listState.scrollToItem(0)
-                        if (!requestSectionFocus(playRequester, 4)) {
-                            requestSectionFocus(listRequester, 4)
-                        }
-                    }
+                for (attempt in 0 until 8) {
+                    if (runCatching { target.requestFocus() }.getOrDefault(false)) break
+                    withFrameNanos { }
                 }
             } finally {
                 if (navigationGeneration == generation) movingBetweenSections = false
             }
         }
     }
-    fun sectionNavigation(
-        up: Pair<Int, FocusRequester>?,
-        down: Pair<Int, FocusRequester>?,
-        episodeRanges: Boolean = false,
-        relatedBoundary: Boolean = false,
-    ): Modifier = Modifier.onPreviewKeyEvent { event ->
-        if (episodeRanges && state.episodes.size > 50 &&
-            ((event.key == Key.DirectionUp && !episodeToolbarFocused) ||
-                (event.key == Key.DirectionDown && episodeToolbarFocused))) return@onPreviewKeyEvent false
-        // No section below More Like This. Prevent spatial search from
-        // sending focus into a detached or retained background screen.
-        if (relatedBoundary && event.key == Key.DirectionDown && down == null) {
-            return@onPreviewKeyEvent true
-        }
-        val destination = when (event.key) {
-            Key.DirectionDown -> down
-            Key.DirectionUp -> up
-            else -> null
-        } ?: return@onPreviewKeyEvent false
-        if (event.type == KeyEventType.KeyDown) {
-            val now = SystemClock.uptimeMillis()
-            if (event.nativeKeyEvent.repeatCount > 0 && now - lastVerticalRepeat < 80L) {
-                return@onPreviewKeyEvent true
+    fun sectionNavigation(up: Pair<Int, FocusRequester>?, down: Pair<Int, FocusRequester>?, episodeRanges: Boolean = false, blockDown: Boolean = false): Modifier =
+        Modifier.onPreviewKeyEvent { event ->
+            if (blockDown && event.key == Key.DirectionDown) return@onPreviewKeyEvent true
+            if (episodeRanges && state.episodes.size > 50 &&
+                ((event.key == Key.DirectionUp && !episodeToolbarFocused) ||
+                    (event.key == Key.DirectionDown && episodeToolbarFocused))) return@onPreviewKeyEvent false
+            val destination = when (event.key) {
+                Key.DirectionDown -> down
+                Key.DirectionUp -> up
+                else -> null
+            } ?: return@onPreviewKeyEvent false
+            if (event.type == KeyEventType.KeyDown) {
+                val now = SystemClock.uptimeMillis()
+                if (event.nativeKeyEvent.repeatCount > 0 && now - lastVerticalRepeat < 80L) {
+                    return@onPreviewKeyEvent true
+                }
+                lastVerticalRepeat = now
+                revealAndFocus(destination.first, destination.second)
             }
-            lastVerticalRepeat = now
-            revealAndFocus(destination.first, destination.second, forceReveal = relatedBoundary)
+            true
         }
-        true
-    }
 
     val firstBelowSeasons = when {
         hasEpisodes -> episodeRequester
@@ -327,7 +294,6 @@ internal fun TvDetailPresentation(
             .background(TvDesign.Black),
     ) {
         val heroHeight = maxHeight
-        val alignedSectionMinHeight = (maxHeight - 24.dp).coerceAtLeast(0.dp)
         VueoDetailBackdrop(
             item = state.item,
             imageAlpha = backdropAlpha,
@@ -339,7 +305,8 @@ internal fun TvDetailPresentation(
             modifier = Modifier.fillMaxSize().onFocusChanged { detailHasFocus = it.hasFocus }.focusGroup(),
             state = listState,
             contentPadding = PaddingValues(bottom = when {
-                hasRelated || hasPeopleTabs -> 24.dp
+                hasRelated -> 24.dp
+                hasPeopleTabs -> maxOf(88.dp, maxHeight / 2 - 96.dp)
                 else -> 88.dp
             }),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -413,32 +380,48 @@ internal fun TvDetailPresentation(
                         hasSeasons -> 1
                         else -> 0
                     }
-                    Box(
-                        if (hasRelated) Modifier else Modifier.heightIn(min = alignedSectionMinHeight),
-                    ) {
-                        VueoDetailCastCompanyTabs(
-                            mediaKey = mediaKey,
-                            cast = people,
-                            production = state.item.productionCompanies,
-                            networks = state.item.networks,
-                            sectionRequester = peopleContentRequester,
-                            lastCardRequester = lastPeopleCardRequester,
-                            upRequester = peopleUp,
-                            downRequester = if (hasRelated) relatedContentRequester else null,
-                            onMoveUp = { revealAndFocus(upIndex, peopleUp) },
-                            onMoveDown = if (hasRelated) ({ revealAndFocus(relatedIndex, relatedContentRequester) }) else null,
-                            onOpenCast = { person ->
-                                onOpenEntity(MediaEntityTarget(kind = MediaEntityKind.ACTOR, name = person.name))
-                            },
-                            onOpenCompany = { company, isNetwork ->
-                                onOpenEntity(MediaEntityTarget(
-                                    kind = if (isNetwork) MediaEntityKind.NETWORK else MediaEntityKind.COMPANY,
-                                    name = company.name,
-                                    tmdbId = company.tmdbId,
-                                ))
-                            },
-                        )
-                    }
+                    VueoDetailCastCompanyTabs(
+                        mediaKey = mediaKey,
+                        cast = people,
+                        production = state.item.productionCompanies,
+                        networks = state.item.networks,
+                        sectionRequester = peopleContentRequester,
+                        upRequester = peopleUp,
+                        downRequester = if (hasRelated) relatedContentRequester else null,
+                        onCenterContent = { contentTop, contentHeight ->
+                            val generation = ++navigationGeneration
+                            navigationJob?.cancel()
+                            movingBetweenSections = true
+                            navigationJob = navigationScope.launch {
+                                try {
+                                    val layout = listState.layoutInfo
+                                    val section = layout.visibleItemsInfo.firstOrNull { it.index == peopleIndex }
+                                    if (section != null) {
+                                        val viewportCenter = (layout.viewportStartOffset + layout.viewportEndOffset) / 2f
+                                        val distance = section.offset + contentTop + contentHeight / 2f - viewportCenter
+                                        if (kotlin.math.abs(distance) > 1f) {
+                                            listState.animateScrollBy(distance,
+                                                animationSpec = TvCatalogMotion.scrollAnimation())
+                                        }
+                                    }
+                                } finally {
+                                    if (navigationGeneration == generation) movingBetweenSections = false
+                                }
+                            }
+                        },
+                        onMoveUp = { revealAndFocus(upIndex, peopleUp) },
+                        onMoveDown = if (hasRelated) ({ revealAndFocus(relatedIndex, relatedContentRequester) }) else null,
+                        onOpenCast = { person ->
+                            onOpenEntity(MediaEntityTarget(kind = MediaEntityKind.ACTOR, name = person.name))
+                        },
+                        onOpenCompany = { company, isNetwork ->
+                            onOpenEntity(MediaEntityTarget(
+                                kind = if (isNetwork) MediaEntityKind.NETWORK else MediaEntityKind.COMPANY,
+                                name = company.name,
+                                tmdbId = company.tmdbId,
+                            ))
+                        },
+                    )
                 }
             }
 
@@ -450,18 +433,15 @@ internal fun TvDetailPresentation(
                         hasSeasons -> 1
                         else -> 0
                     }
-                    Box(
-                        Modifier.heightIn(min = alignedSectionMinHeight)
-                            .then(sectionNavigation(relatedUpIndex to relatedUpRequester, null, relatedBoundary = true))
-                            .bringIntoViewResponder(episodeRowResponder),
-                    ) {
-                        VueoDetailRelatedSection(
-                            items = state.related,
-                            sectionRequester = relatedContentRequester,
-                            upRequester = relatedUpRequester,
-                            usesTmdb = state.tmdbMoreLikeThisEnabled,
-                            onOpen = onOpenRelated,
-                        )
+                    Box(sectionNavigation(relatedUpIndex to relatedUpRequester, null, blockDown = true)
+                        .bringIntoViewResponder(episodeRowResponder)) {
+                    VueoDetailRelatedSection(
+                        items = state.related,
+                        sectionRequester = relatedContentRequester,
+                        upRequester = relatedUpRequester,
+                        usesTmdb = state.tmdbMoreLikeThisEnabled,
+                        onOpen = onOpenRelated,
+                    )
                     }
                 }
             }

@@ -21,6 +21,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.relocation.BringIntoViewResponder
 import androidx.compose.foundation.relocation.bringIntoViewResponder
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -51,7 +53,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -289,9 +290,6 @@ private fun VueoCastRow(
     upRequester: FocusRequester,
     downRequester: FocusRequester?,
     listState: LazyListState = rememberLazyListState(),
-    lastCardRequester: FocusRequester? = null,
-    lastCardKey: String? = null,
-    onCardFocused: (String) -> Unit = {},
     onOpen: (MediaPerson) -> Unit,
 ) {
     val visible = remember(cast) { cast.take(20) }
@@ -309,13 +307,8 @@ private fun VueoCastRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         itemsIndexed(visible, key = { index, person -> "$index:${person.name}:${person.character.orEmpty()}" }) { index, person ->
-            val cardKey = "$index:${person.name}:${person.character.orEmpty()}"
             VueoCastMember(
                 person = person,
-                modifier = if (lastCardKey == cardKey && lastCardRequester != null) {
-                    Modifier.focusRequester(lastCardRequester)
-                } else Modifier,
-                onFocused = { onCardFocused(cardKey) },
                 requester = requesters.getValue(index),
                 upRequester = upRequester,
                 downRequester = downRequester,
@@ -328,8 +321,6 @@ private fun VueoCastRow(
 @Composable
 private fun VueoCastMember(
     person: MediaPerson,
-    modifier: Modifier,
-    onFocused: () -> Unit,
     requester: FocusRequester,
     upRequester: FocusRequester,
     downRequester: FocusRequester?,
@@ -339,17 +330,14 @@ private fun VueoCastMember(
     val role = person.character?.takeIf(String::isNotBlank)
 
     Column(
-        modifier = modifier
+        modifier = Modifier
             .width(VueoCastItemWidth)
             .focusRequester(requester)
             .focusProperties {
                 up = upRequester
                 downRequester?.let { down = it }
             }
-            .onFocusChanged {
-                focused = it.isFocused
-                if (it.isFocused) onFocused()
-            }
+            .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onOpen)
             .focusable(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -628,10 +616,10 @@ internal fun VueoDetailRelatedSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 15.dp, bottom = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+            .padding(top = 7.dp, bottom = 6.dp),
     ) {
         VueoDetailSectionTitle("More Like This")
+        Spacer(Modifier.height(5.dp))
         VueoRelatedRow(
             items = items,
             sectionRequester = sectionRequester,
@@ -639,6 +627,7 @@ internal fun VueoDetailRelatedSection(
             downRequester = null,
             onOpen = onOpen,
         )
+        Spacer(Modifier.height(1.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -758,11 +747,11 @@ internal fun VueoDetailCastCompanyTabs(
     production: List<MediaCompany>,
     networks: List<MediaCompany>,
     sectionRequester: FocusRequester,
-    lastCardRequester: FocusRequester,
     upRequester: FocusRequester,
     downRequester: FocusRequester?,
     onMoveUp: () -> Unit,
     onMoveDown: (() -> Unit)?,
+    onCenterContent: (Float, Float) -> Unit,
     onOpenCast: (MediaPerson) -> Unit,
     onOpenCompany: (MediaCompany, Boolean) -> Unit,
 ) {
@@ -772,8 +761,7 @@ internal fun VueoDetailCastCompanyTabs(
         if (networks.isNotEmpty()) add(VueoCompanyTab.NETWORK)
     }
     if (available.isEmpty()) return
-    var selected by rememberSaveable(mediaKey) { mutableStateOf(available.first()) }
-    var lastCardKey by rememberSaveable(mediaKey) { mutableStateOf<String?>(null) }
+    var selected by remember(mediaKey) { mutableStateOf(available.first()) }
     val active = selected.takeIf { it in available } ?: available.first()
     val tabRequesters = remember(mediaKey, available, sectionRequester) {
         available.associateWith { if (it == available.first()) sectionRequester else FocusRequester() }
@@ -787,15 +775,22 @@ internal fun VueoDetailCastCompanyTabs(
     val networkListState = rememberLazyListState()
     val focusScope = rememberCoroutineScope()
     var enterContentJob by remember(mediaKey) { mutableStateOf<Job?>(null) }
+    var sectionFocused by remember(mediaKey) { mutableStateOf(false) }
+    var contentTop by remember(mediaKey) { mutableStateOf(0f) }
+    var contentHeight by remember(mediaKey) { mutableStateOf(0f) }
     val relocationBoundary = remember(mediaKey) {
         object : BringIntoViewResponder {
             override fun calculateRectForParent(localRect: Rect): Rect = Rect.Zero
             override suspend fun bringChildIntoView(localRect: () -> Rect?) { }
         }
     }
+    LaunchedEffect(sectionFocused, contentTop, contentHeight) {
+        if (sectionFocused && contentHeight > 0f) onCenterContent(contentTop, contentHeight)
+    }
     Column(
         modifier = Modifier.fillMaxWidth()
             .bringIntoViewResponder(relocationBoundary)
+            .onFocusChanged { sectionFocused = it.hasFocus }
             .focusGroup()
             .padding(top = 14.dp, bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -871,8 +866,11 @@ TvTabMarkerHost {
 }
         // The same height prevents the page from moving when Cast changes to a shorter logo row.
         Box(
-            modifier = Modifier.fillMaxWidth().height(205.dp)
-                .onPreviewKeyEvent { event ->
+            modifier = Modifier.fillMaxWidth().height(185.dp)
+                .onGloballyPositioned { coordinates ->
+                    contentTop = coordinates.positionInParent().y
+                    contentHeight = coordinates.size.height.toFloat()
+                }.onPreviewKeyEvent { event ->
                 if (event.key != Key.DirectionDown || onMoveDown == null) false
                 else {
                     if (event.type == KeyEventType.KeyDown) onMoveDown()
@@ -888,9 +886,6 @@ TvTabMarkerHost {
                     upRequester = tabRequesters.getValue(active),
                     downRequester = downRequester,
                     listState = castListState,
-                    lastCardRequester = lastCardRequester,
-                    lastCardKey = lastCardKey,
-                    onCardFocused = { lastCardKey = it },
                     onOpen = onOpenCast,
                 )
                 VueoCompanyTab.PRODUCTION, VueoCompanyTab.NETWORK -> {
@@ -906,16 +901,10 @@ TvTabMarkerHost {
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         itemsIndexed(companies.take(14), key = { index, company -> "$active:$index:${company.name}" }) { index, company ->
-                            val cardKey = "$active:$index:${company.name}"
-                            val returnFocus = if (lastCardKey == cardKey) {
-                                Modifier.focusRequester(lastCardRequester)
-                            } else Modifier
                             VueoCompanyCard(
                                 company = company,
                                 onOpen = { onOpenCompany(company, active == VueoCompanyTab.NETWORK) },
-                                modifier = returnFocus.focusRequester(requesters[index]).onFocusChanged {
-                                    if (it.isFocused) lastCardKey = cardKey
-                                }.focusProperties {
+                                modifier = Modifier.focusRequester(requesters[index]).focusProperties {
                                     up = tabRequesters.getValue(active)
                                     down = downRequester ?: FocusRequester.Cancel
                                 },
