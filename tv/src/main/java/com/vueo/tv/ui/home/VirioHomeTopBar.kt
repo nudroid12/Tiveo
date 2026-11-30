@@ -1,5 +1,6 @@
 package com.vueo.tv.home
 
+import com.vueo.tv.ui.motion.tvFocusSpec
 import com.vueo.tv.ui.TvDesign
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -243,12 +244,12 @@ internal fun TiveoTopBar(
         if (bounds != null && selectedBounds != null) {
             val center by animateFloatAsState(
                 targetValue = selectedBounds.center.x - bounds.left,
-                animationSpec = tween(durationMillis = 180),
+                animationSpec = tvFocusSpec(),
                 label = "tabUnderlineCenter",
             )
             val width by animateFloatAsState(
                 targetValue = (selectedBounds.width - with(LocalDensity.current) { 20.dp.toPx() }).coerceAtLeast(0f) * .60f,
-                animationSpec = tween(durationMillis = 210),
+                animationSpec = tvFocusSpec(),
                 label = "tabUnderlineWidth",
             )
             Canvas(Modifier.matchParentSize()) {
