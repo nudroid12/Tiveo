@@ -44,7 +44,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
+import com.vueo.tv.ui.motion.TvFocusLazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -410,7 +410,7 @@ internal fun TvSettingsMasterDetailShell(
                     .width(categoryColumnWidth)
                     .fillMaxHeight(),
             ) {
-                LazyColumn(
+                TvFocusLazyColumn(
                     state = categoryListState,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.fillMaxWidth(),
@@ -1014,7 +1014,7 @@ internal fun TvSettingsListScreen(
                 Spacer(Modifier.height(12.dp))
             }
 
-            LazyColumn(
+            TvFocusLazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
@@ -1161,7 +1161,7 @@ private fun TvSettingsEmbeddedPanel(
             Spacer(Modifier.height(if (addonLayout) 12.dp else 6.dp))
         }
 
-        LazyColumn(
+        TvFocusLazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
