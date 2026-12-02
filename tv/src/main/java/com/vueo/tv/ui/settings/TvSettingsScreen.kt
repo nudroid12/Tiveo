@@ -1,5 +1,7 @@
 package com.vueo.tv.settings
 
+import com.vueo.tv.source.tvPrivateSourcesEnabled
+import com.vueo.tv.source.setTvPrivateSources
 import android.content.Context
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -175,6 +177,7 @@ internal fun TvSettingsScreen(
     val preferences = remember(context) {
         context.applicationContext.getSharedPreferences("vueo_tv_browse", Context.MODE_PRIVATE)
     }
+    val privateSources = tvPrivateSourcesEnabled()
     var developerOptionsEnabled by remember { mutableStateOf(false) }
     var pinRecord by remember(preferences) {
         mutableStateOf(preferences.getString(DEVELOPER_OPTIONS_PIN, null))
@@ -381,6 +384,13 @@ internal fun TvSettingsScreen(
                             openPanel(TvSettingsPage.ABOUT)
                         },
                         switchChecked = true,
+                    ))
+                    add(TvSettingsEntry(
+                        id = "private-sources",
+                        title = "Private Sources",
+                        subtitle = "Show generic server names in source lists.",
+                        switchChecked = privateSources,
+                        onActivate = { setTvPrivateSources(context, !privateSources) },
                     ))
                     add(TvSettingsEntry(
                         id = "developer-options-pin",
