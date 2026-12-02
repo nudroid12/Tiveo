@@ -76,6 +76,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -589,6 +590,7 @@ internal fun TvSearchScreen(
             ) {
                 Column(Modifier.fillMaxWidth()) {
                     TvMobileSearchField(
+                        active = active,
                         value = session.query,
                         mode = session.mode,
                         requester = fieldRequester,
@@ -930,6 +932,7 @@ internal fun TvSearchScreen(
 
 @Composable
 private fun TvMobileSearchField(
+    active: Boolean,
     value: String,
     mode: TvSearchMode,
     requester: FocusRequester,
@@ -989,6 +992,7 @@ private fun TvMobileSearchField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(requester)
+                    .focusProperties { canFocus = active }
                     .onFocusChanged {
                         focused = it.isFocused
                         if (it.isFocused) onFocused()
