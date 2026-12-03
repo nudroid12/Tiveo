@@ -8,9 +8,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.LocalPinnableContainer
 import com.vueo.tv.ui.tvPrefetchImage
 import androidx.compose.ui.unit.Density
-import com.vueo.tv.ui.motion.*
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,7 +59,6 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -80,13 +76,11 @@ import com.vueo.shared.core.diagnostics.PerformanceDiagnostics
 import com.vueo.tv.ui.TvDesign
 import com.vueo.tv.ui.TvNetworkImage
 import com.vueo.tv.ui.tvPosterActivation
-import com.vueo.tv.ui.motion.TvMotion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlin.math.ceil
 
 // Lazy diagnostic messages: no string construction while diagnostics is OFF.
 private inline fun traceHome(build: () -> String) {
@@ -110,22 +104,12 @@ private val TvHomeRowKind.cardHeight: Dp
     get() = if (this == TvHomeRowKind.POSTERS) MODERN_HOME_POSTER_HEIGHT else ContinueWatchingHeight
 
 
-private fun TvHomeRowKind.cardFocusScale(): Float =
-    if (this == TvHomeRowKind.CONTINUE_WATCHING) 1f else tvTunedFocusScale(1.035f)
-
-private fun TvHomeRowKind.focusPaintInset(scale: Float = cardFocusScale()): Dp =
-    if (scale > 1f) {
-        val overhang = maxOf(cardWidth, cardHeight).value * (scale - 1f) / 2f
-        ceil(overhang).dp + 1.dp
-    } else 0.dp
-
 /** Height of a complete row including its title, gap and focus paint space. */
 internal fun TvHomeRowKind.homeRowContentHeight(
     density: Density,
     portraitCards: Boolean = false,
 ): Dp =
-    (if (portraitCards) MODERN_HOME_POSTER_HEIGHT else cardHeight) + RowTitleSpacing + with(density) { RowTitleLineHeight.toDp() } +
-        focusPaintInset() * 2f
+    (if (portraitCards) MODERN_HOME_POSTER_HEIGHT else cardHeight) + RowTitleSpacing + with(density) { RowTitleLineHeight.toDp() }
 
 internal data class HomeRowsLayout(
     val viewportHeight: Dp,
@@ -783,14 +767,10 @@ private fun TvModernHomeRow(
     val rowHorizontalPadding = rowsLayout.startPadding
     val cardWidth = if (rowsLayout.portraitCards) PosterWidth else row.kind.cardWidth
     val cardHeight = if (rowsLayout.portraitCards) MODERN_HOME_POSTER_HEIGHT else row.kind.cardHeight
-    val focusScale = row.kind.cardFocusScale()
-    // Fixed focus uses the unscaled card bounds, as in VUEO.
-    val focusPaintInset = if (rowsLayout.fixedFocus) 0.dp else row.kind.focusPaintInset(focusScale)
 
     val isContinueWatching = row.kind == TvHomeRowKind.CONTINUE_WATCHING
-    val horizontalBringIntoViewSpec = remember(density, focusPaintInset) {
-        val anchorPx = with(density) { focusPaintInset.roundToPx().toFloat() }
-        TvCatalogMotion.horizontalReveal(insetPx = anchorPx) { suppressRouteBringIntoView }
+    val horizontalBringIntoViewSpec = remember {
+        TvCatalogMotion.horizontalReveal { suppressRouteBringIntoView }
     }
 
     val context = LocalContext.current.applicationContext
@@ -1014,13 +994,13 @@ private fun TvModernHomeRow(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = rowHorizontalPadding - focusPaintInset)
+                    .padding(start = rowHorizontalPadding)
                     .clipToBounds()
                     .tvCatalogFocusFrame(
                         state = rowState,
                         focusedItemKey = { if (rowsLayout.fixedFocus && rowHasFocus && !hideFocusChrome) focusedCardKey else null },
                         keepCurrentPosition = { suppressRouteBringIntoView },
-                        anchor = focusPaintInset,
+                        anchor = 0.dp,
                         width = cardWidth,
                         height = cardHeight,
                     ),
@@ -1052,9 +1032,7 @@ private fun TvModernHomeRow(
                         }
                         .focusGroup(),
                     contentPadding = PaddingValues(
-                        start = focusPaintInset,
-                        top = focusPaintInset,
-                        end = if (isContinueWatching) rowHorizontalPadding else 32.dp.coerceAtLeast(focusPaintInset),
+                        end = if (isContinueWatching) rowHorizontalPadding else 32.dp,
                     ),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -1100,9 +1078,6 @@ private fun TvModernHomeRow(
                             portraitCards = rowsLayout.portraitCards,
                             entry = entry,
                             kind = row.kind,
-                            width = cardWidth,
-                            height = cardHeight,
-                            focusScale = focusScale,
                             requester = itemRequester,
                             contentFocusEnabled = contentFocusEnabled,
                             fixedFocus = rowsLayout.fixedFocus,
@@ -1146,9 +1121,6 @@ private fun TvModernHomeCard(
     loadImage: Boolean,
     portraitCards: Boolean,
     kind: TvHomeRowKind,
-    width: Dp,
-    height: Dp,
-    focusScale: Float,
     requester: FocusRequester,
     contentFocusEnabled: Boolean,
     fixedFocus: Boolean,
@@ -1161,15 +1133,9 @@ private fun TvModernHomeCard(
 ) {
     var focused by remember(entry.key) { mutableStateOf(false) }
     val isContinueWatching = kind == TvHomeRowKind.CONTINUE_WATCHING
-    val animatedScale = if (isContinueWatching || fixedFocus) null else animateFloatAsState(
-        targetValue = if (focused) focusScale else 1f,
-        animationSpec = tvTunedSpec(TvMotionGroup.FOCUS, focused, tween(
-            durationMillis = if (focused) TvMotion.FOCUS_IN_MS else TvMotion.FOCUS_OUT_MS,
-            easing = TvMotion.EaseOut,
-        )),
-        label = "modernHomeCardScale",
-    )
 
+    val width = if (portraitCards) PosterWidth else kind.cardWidth
+    val height = if (portraitCards) MODERN_HOME_POSTER_HEIGHT else kind.cardHeight
     val shape = if (!portraitCards && (kind == TvHomeRowKind.CONTINUE_WATCHING || kind == TvHomeRowKind.COLLECTIONS)) ContinueShape else PosterShape
 
     // Like Nuvio's Continue Watching item, publish the focus change through
@@ -1186,12 +1152,6 @@ private fun TvModernHomeCard(
             .width(width)
             .height(height)
             .zIndex(if (focused) 1f else 0f)
-            .then(
-                if (animatedScale == null) Modifier else Modifier.graphicsLayer {
-                    scaleX = animatedScale.value
-                    scaleY = animatedScale.value
-                }
-            )
             .focusRequester(requester)
             .focusProperties { canFocus = contentFocusEnabled }
             .onPreviewKeyEvent { event ->
