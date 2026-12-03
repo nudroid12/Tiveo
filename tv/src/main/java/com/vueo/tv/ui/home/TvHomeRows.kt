@@ -784,7 +784,8 @@ private fun TvModernHomeRow(
     val cardWidth = if (rowsLayout.portraitCards) PosterWidth else row.kind.cardWidth
     val cardHeight = if (rowsLayout.portraitCards) MODERN_HOME_POSTER_HEIGHT else row.kind.cardHeight
     val focusScale = row.kind.cardFocusScale()
-    val focusPaintInset = row.kind.focusPaintInset(focusScale)
+    // Fixed focus uses the unscaled card bounds, as in VUEO.
+    val focusPaintInset = if (rowsLayout.fixedFocus) 0.dp else row.kind.focusPaintInset(focusScale)
 
     val isContinueWatching = row.kind == TvHomeRowKind.CONTINUE_WATCHING
     val horizontalBringIntoViewSpec = remember(density, focusPaintInset) {
