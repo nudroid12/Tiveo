@@ -1,5 +1,7 @@
 package com.vueo.tv.library
 
+import com.vueo.shared.core.storage.WatchHistoryVisibility
+import androidx.compose.runtime.collectAsState
 import com.vueo.tv.search.TV_SEARCH_POSTER_COLUMNS
 
 
@@ -116,7 +118,12 @@ internal fun TvLibraryScreen(
 ) {
     val profileId = runtime.profileStore.activeProfileId()
     val kidsLimit = runtime.profileStore.kidsAgeLimit()
-    var historySelected by remember(profileId) { mutableStateOf(TvLibraryFocusMemory.historySelected) }
+    val context = LocalContext.current
+    val hideHistory by remember(context) { WatchHistoryVisibility.observe(context.applicationContext) }
+        .collectAsState(initial = WatchHistoryVisibility.isHidden(context))
+    var historySelected by remember(profileId, hideHistory) {
+        mutableStateOf(!hideHistory && TvLibraryFocusMemory.historySelected)
+    }
     var libraryRevision by remember { mutableStateOf(0) }
     var actionMedia by remember { mutableStateOf<MediaItem?>(null) }
     var favorites by remember(profileId, kidsLimit) { mutableStateOf(emptyList<MediaItem>()) }
@@ -137,7 +144,6 @@ internal fun TvLibraryScreen(
             .onFailure { loadFailed = true }
         loading = false
     }
-    val context = LocalContext.current
     val watchlist = remember(historySelected, history, favorites) {
         if (historySelected) history.map { it.media } else favorites
     }
@@ -367,7 +373,7 @@ internal fun TvLibraryScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                listOf("Watchlist", "History").forEachIndexed { index, label ->
+                                (if (hideHistory) listOf("Watchlist") else listOf("Watchlist", "History")).forEachIndexed { index, label ->
                                     val selected = historySelected == (index == 1)
                                     LibraryViewModeButton(
                                         gridView = gridView,
@@ -390,7 +396,7 @@ internal fun TvLibraryScreen(
                                             true
                                         },
                                         onRight = {
-                                            if (index == 0) historyRequester.requestFocus() else viewModeRequester.requestFocus()
+                                            if (index == 0 && !hideHistory) historyRequester.requestFocus() else viewModeRequester.requestFocus()
                                             true
                                         },
                                         onDown = ::requestFirstMediaFocus,

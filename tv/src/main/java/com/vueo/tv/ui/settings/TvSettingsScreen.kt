@@ -1,5 +1,7 @@
 package com.vueo.tv.settings
 
+import com.vueo.shared.core.storage.WatchHistoryVisibility
+import androidx.compose.runtime.collectAsState
 import com.vueo.tv.source.tvPrivateSourcesEnabled
 import com.vueo.tv.source.setTvPrivateSources
 import android.content.Context
@@ -88,7 +90,6 @@ internal enum class TvSettingsPage {
     SOURCES,
     APPEARANCE,
     DEVELOPER_OPTIONS,
-    MOTION,
     DATA_STORAGE,
     DIAGNOSTICS,
     ABOUT,
@@ -140,7 +141,7 @@ private fun TvSettingsPage.rootPage(): TvSettingsPage = when (this) {
     TvSettingsPage.ENHANCEMENT_MDBLIST,
     TvSettingsPage.ENHANCEMENT_GEMINI,
     TvSettingsPage.PERSONALIZATION -> TvSettingsPage.ENHANCEMENTS
-    TvSettingsPage.MOTION, TvSettingsPage.DIAGNOSTICS -> TvSettingsPage.DEVELOPER_OPTIONS
+    TvSettingsPage.DIAGNOSTICS -> TvSettingsPage.DEVELOPER_OPTIONS
     else -> this
 }
 
@@ -155,7 +156,6 @@ private fun TvSettingsPage.hasPanelParent(): Boolean = when (this) {
     TvSettingsPage.ENHANCEMENT_MDBLIST,
     TvSettingsPage.ENHANCEMENT_GEMINI,
     TvSettingsPage.PERSONALIZATION,
-    TvSettingsPage.MOTION,
     TvSettingsPage.DIAGNOSTICS -> true
     else -> false
 }
@@ -178,6 +178,8 @@ internal fun TvSettingsScreen(
         context.applicationContext.getSharedPreferences("vueo_tv_browse", Context.MODE_PRIVATE)
     }
     val privateSources = tvPrivateSourcesEnabled()
+    val hideHistory by remember(context) { WatchHistoryVisibility.observe(context.applicationContext) }
+        .collectAsState(initial = WatchHistoryVisibility.isHidden(context))
     var developerOptionsEnabled by remember { mutableStateOf(false) }
     var pinRecord by remember(preferences) {
         mutableStateOf(preferences.getString(DEVELOPER_OPTIONS_PIN, null))
@@ -285,7 +287,7 @@ internal fun TvSettingsScreen(
             TvSettingsPage.ENHANCEMENT_MDBLIST,
             TvSettingsPage.ENHANCEMENT_GEMINI,
             TvSettingsPage.PERSONALIZATION -> TvSettingsPage.ENHANCEMENTS
-            TvSettingsPage.MOTION, TvSettingsPage.DIAGNOSTICS -> TvSettingsPage.DEVELOPER_OPTIONS
+            TvSettingsPage.DIAGNOSTICS -> TvSettingsPage.DEVELOPER_OPTIONS
             else -> visiblePage
         }
         panelAutoFocusToken += 1
@@ -393,6 +395,13 @@ internal fun TvSettingsScreen(
                         onActivate = { setTvPrivateSources(context, !privateSources) },
                     ))
                     add(TvSettingsEntry(
+                        id = "hide-history",
+                        title = "Hide History",
+                        subtitle = "Hide the History tab in Library.",
+                        switchChecked = hideHistory,
+                        onActivate = { WatchHistoryVisibility.setHidden(context, !hideHistory) },
+                    ))
+                    add(TvSettingsEntry(
                         id = "developer-options-pin",
                         title = if (pinRecord == null) "Set PIN" else "Reset PIN",
                         subtitle = if (pinRecord == null) {
@@ -416,13 +425,6 @@ internal fun TvSettingsScreen(
                         ))
                     }
                     add(TvSettingsEntry(
-                        id = "motion-tuning",
-                        title = "Motion Tuning",
-                        subtitle = "Adjust TV animations and transitions.",
-                        section = "TOOLS",
-                        onActivate = { openPanel(TvSettingsPage.MOTION) },
-                    ))
-                    add(TvSettingsEntry(
                         id = "diagnostics",
                         title = "Diagnostics",
                         subtitle = "View crash, performance and provider diagnostics.",
@@ -435,7 +437,6 @@ internal fun TvSettingsScreen(
                     entries, onNavigate, onProfile, onBack,
                 )
             }
-            TvSettingsPage.MOTION -> TvMotionSettings(onNavigate, onProfile, ::backPanel)
             TvSettingsPage.DATA_STORAGE -> TvDataStorageSettings(
                 runtime, onNavigate, onProfile, onDataChanged, onResetComplete, onBack
             )
