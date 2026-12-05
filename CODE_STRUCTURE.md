@@ -36,7 +36,7 @@ Repository source is grouped first by **core** vs **ui**, then by feature. This 
 - `ui/search/` — Search/entity results.
 - `ui/library/` — Library.
 - `ui/source/` — source picker presentation.
-- `ui/settings/` — settings shell plus profile/content/player/system pages.
+- `ui/settings/` — settings shell and settings pages.
 - `ui/profile/` — profile picker/PIN/User DNA UI.
 - `ui/sidebar/` — sidebar presentation and sidebar-specific preference helper.
 - `ui/components/` — reusable TV visual components.
@@ -48,9 +48,11 @@ Repository source is grouped first by **core** vs **ui**, then by feature. This 
 
 `shared/core/src/main/java/com/vueo/shared/core/` stays the canonical cross-platform logic layer. Mobile/TV must reuse it rather than duplicating shared behavior.
 
-## Replacement ZIP note
+## File naming and moves
 
-The current repository patch workflow overlays files and cannot physically delete tracked paths. Old moved Kotlin paths are therefore replaced with inert **structural tombstones**. They contain no declarations and are not part of the runtime; the live implementation is only at the new `core/` or `ui/` path written inside each tombstone.
+Use matching feature names for equivalent entry points, such as `MobileDetails.kt` and `TvDetails.kt`. Keep distinct player panels beside their player, such as `MobilePlayerSubtitles.kt` and `TvPlayerSubtitles.kt`. Keep reusable controls in `ui/components/` and TV settings pages directly in `ui/settings/`.
+
+Use Git to move files, or list their exact previous paths in `.virio-delete-files.txt` inside a ZIP patch. The workflow applies these deletions after copying the new files.
 
 ## Rule for future patches
 
