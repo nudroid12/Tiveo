@@ -1,7 +1,7 @@
-package com.vueo.shared.core.storage
+package com.tiveo.shared.core.storage
 import android.content.Context
-import com.vueo.shared.core.media.MediaItem
-import com.vueo.shared.core.trakt.TraktService
+import com.tiveo.shared.core.media.MediaItem
+import com.tiveo.shared.core.trakt.TraktService
 fun main(){
  var count=0
  fun verify(name:String,ok:Boolean){check(ok){name};count++;println("PASS $name")}

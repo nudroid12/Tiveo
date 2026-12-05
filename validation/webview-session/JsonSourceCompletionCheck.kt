@@ -1,4 +1,4 @@
-package com.vueo.shared.core.plugin
+package com.tiveo.shared.core.plugin
 import org.json.JSONObject
 
 fun main() {

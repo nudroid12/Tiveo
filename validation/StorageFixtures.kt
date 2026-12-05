@@ -1,4 +1,4 @@
-package com.vueo.shared.core.storage
+package com.tiveo.shared.core.storage
 import android.content.Context
 import org.json.*
 class ProfileStore(private val context:Context) {

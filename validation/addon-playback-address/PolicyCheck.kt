@@ -1,5 +1,5 @@
-import com.vueo.shared.core.player.AddonPlaybackPolicy
-import com.vueo.shared.core.extensions.AddonAddressText
+import com.tiveo.shared.core.player.AddonPlaybackPolicy
+import com.tiveo.shared.core.extensions.AddonAddressText
 fun main() {
  var n=0
  fun test(name:String, f:()->Unit) { f();n++;println("PASS $name") }

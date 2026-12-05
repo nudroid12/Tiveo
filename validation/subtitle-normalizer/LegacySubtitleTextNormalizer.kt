@@ -1,4 +1,4 @@
-package com.vueo.shared.core.player
+package com.tiveo.shared.core.player
 
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException

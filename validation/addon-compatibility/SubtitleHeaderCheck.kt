@@ -1,7 +1,7 @@
-package com.vueo.validation
+package com.tiveo.validation
 import android.net.Uri
 import androidx.media3.datasource.*
-import com.vueo.shared.core.player.*
+import com.tiveo.shared.core.player.*
 
 fun main() {
     class Upstream:DataSource {
@@ -16,8 +16,8 @@ fun main() {
     val upstream=Upstream();val source=SubtitleSessionDataSource.Factory{upstream}.createDataSource()
     val url="http://example.test/headers.vtt"
     SubtitleSessionCache.register(url,mapOf("Referer" to "http://subtitle-origin.test/", "X-Subtitle" to "required"))
-    source.open(DataSpec.Builder().setUri(Uri.parse(url)).setHttpRequestHeaders(mapOf("referer" to "http://video-origin.test/", "User-Agent" to "VUEO")).build())
-    check(upstream.spec!!.httpRequestHeaders==mapOf("User-Agent" to "VUEO", "Referer" to "http://subtitle-origin.test/", "X-Subtitle" to "required"))
+    source.open(DataSpec.Builder().setUri(Uri.parse(url)).setHttpRequestHeaders(mapOf("referer" to "http://video-origin.test/", "User-Agent" to "TIVEO")).build())
+    check(upstream.spec!!.httpRequestHeaders==mapOf("User-Agent" to "TIVEO", "Referer" to "http://subtitle-origin.test/", "X-Subtitle" to "required"))
     println("PASS Subtitle-specific headers reach Media3 upstream without duplicate Referer")
     check(String(SubtitleSessionCache.get(url)!!).contains("hello"))
     println("PASS HTTP subtitle is prepared by the existing session loader")

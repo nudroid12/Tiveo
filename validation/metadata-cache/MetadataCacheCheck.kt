@@ -1,7 +1,7 @@
-package com.vueo.shared.core.extensions
+package com.tiveo.shared.core.extensions
 
-import com.vueo.shared.core.media.MediaItem
-import com.vueo.shared.core.media.EpisodeItem
+import com.tiveo.shared.core.media.MediaItem
+import com.tiveo.shared.core.media.EpisodeItem
 import kotlinx.coroutines.*
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong

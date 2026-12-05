@@ -1,6 +1,6 @@
-package com.vueo.shared.core.trakt
+package com.tiveo.shared.core.trakt
 import android.content.Context
-import com.vueo.shared.core.media.MediaItem
+import com.tiveo.shared.core.media.MediaItem
 class TraktService {
  data class Watch(val media:MediaItem,val watched:Boolean,val profile:String)
  val changes=mutableListOf<Watch>()

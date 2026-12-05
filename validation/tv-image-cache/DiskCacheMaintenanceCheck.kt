@@ -1,4 +1,4 @@
-package com.vueo.tv.ui
+package com.tiveo.tv.ui
 
 import java.io.File
 import java.io.RandomAccessFile

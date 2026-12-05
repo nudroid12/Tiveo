@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
-const resolver=fs.readFileSync(path.join(__dirname,'../../shared/core/src/main/java/com/vueo/shared/core/plugin/PluginWebViewResolver.kt'),'utf8');
+const resolver=fs.readFileSync(path.join(__dirname,'../../shared/core/src/main/java/com/tiveo/shared/core/plugin/PluginWebViewResolver.kt'),'utf8');
 const hook=resolver.split('private const val HOOK_JS = """')[1].split('"""')[0].split('<script>')[1].split('</script>')[0];
 function load(wait,allowBlob=false,responses=false){
  let messages=[],ticks=[];const video={tagName:'VIDEO',currentSrc:'https://media.example/movie.mp4',src:'',readyState:0,networkState:2,paused:true,error:null,getAttribute(){return '';}};

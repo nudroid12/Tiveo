@@ -1,10 +1,10 @@
-package com.vueo.shared.core.player
+package com.tiveo.shared.core.player
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 fun main() {
  fun b64(s: String) = java.util.Base64.getEncoder().encodeToString(s.toByteArray())
- val config=com.vueo.shared.core.media.SubtitleTextTransform("aes-cbc","cue-lines",listOf(com.vueo.shared.core.media.SubtitleCipherKey(b64("0123456789abcdef"),b64("fedcba9876543210"))))
+ val config=com.tiveo.shared.core.media.SubtitleTextTransform("aes-cbc","cue-lines",listOf(com.tiveo.shared.core.media.SubtitleCipherKey(b64("0123456789abcdef"),b64("fedcba9876543210"))))
  val cipher=Cipher.getInstance("AES/CBC/PKCS5Padding")
  cipher.init(Cipher.ENCRYPT_MODE,SecretKeySpec("0123456789abcdef".toByteArray(),"AES"),IvParameterSpec("fedcba9876543210".toByteArray()))
  val encoded=java.util.Base64.getEncoder().encodeToString(cipher.doFinal("Hello from provider".toByteArray()))

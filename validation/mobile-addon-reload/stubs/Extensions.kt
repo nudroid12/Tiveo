@@ -1,4 +1,4 @@
-package com.vueo.mobile.core.extensions
+package com.tiveo.mobile.core.extensions
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.ConcurrentHashMap
 

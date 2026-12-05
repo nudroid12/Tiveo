@@ -4,7 +4,7 @@ Repository source is grouped first by **core** vs **ui**, then by feature. This 
 
 ## Mobile
 
-`mobile/src/main/java/com/vueo/mobile/`
+`mobile/src/main/java/com/tiveo/mobile/`
 
 - `core/` — non-visual mobile runtime, storage aliases, player/source policies, plugin/runtime helpers and platform-facing core adapters.
 - `ui/app/` — app shell/orchestration (`VueoApp`).
@@ -23,7 +23,7 @@ Repository source is grouped first by **core** vs **ui**, then by feature. This 
 
 ## TV
 
-`tv/src/main/java/com/vueo/tv/`
+`tv/src/main/java/com/tiveo/tv/`
 
 - `core/runtime/` — TV runtime/orchestration helpers.
 - `core/preferences/` — non-visual persisted TV preferences.
@@ -46,7 +46,7 @@ Repository source is grouped first by **core** vs **ui**, then by feature. This 
 
 ## Shared Core
 
-`shared/core/src/main/java/com/vueo/shared/core/` stays the canonical cross-platform logic layer. Mobile/TV must reuse it rather than duplicating shared behavior.
+`shared/core/src/main/java/com/tiveo/shared/core/` stays the canonical cross-platform logic layer. Mobile/TV must reuse it rather than duplicating shared behavior.
 
 ## File naming and moves
 

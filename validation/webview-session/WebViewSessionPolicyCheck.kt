@@ -1,4 +1,4 @@
-package com.vueo.shared.core.plugin
+package com.tiveo.shared.core.plugin
 
 fun main() {
     val hosts = listOf("media.example")

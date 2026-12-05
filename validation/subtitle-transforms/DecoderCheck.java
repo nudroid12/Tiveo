@@ -1,4 +1,4 @@
-import com.vueo.shared.core.player.SubtitleCipherDecoder;
+import com.tiveo.shared.core.player.SubtitleCipherDecoder;
 import javax.crypto.Cipher;
 import javax.crypto.spec.*;
 import java.nio.charset.StandardCharsets;

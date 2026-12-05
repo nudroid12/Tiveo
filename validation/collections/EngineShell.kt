@@ -1,5 +1,5 @@
-package com.vueo.shared.core.extensions
-import com.vueo.shared.core.media.*
+package com.tiveo.shared.core.extensions
+import com.tiveo.shared.core.media.*
 class StremioAddonExtension(override val descriptor: ExtensionDescriptor, val body: suspend (String, String, Map<String,String>) -> CatalogPage) : MediaExtension {
     override suspend fun catalog(type: String, catalogId: String, extras: Map<String,String>) = body(type, catalogId, extras)
 }

@@ -1,4 +1,4 @@
-package com.vueo.mobile.core.storage
+package com.tiveo.mobile.core.storage
 import java.util.concurrent.ConcurrentHashMap
 class AddonStore {
     val urls = ConcurrentHashMap.newKeySet<String>()

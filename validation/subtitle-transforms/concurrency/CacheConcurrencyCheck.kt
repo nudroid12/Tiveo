@@ -1,5 +1,5 @@
-package com.vueo.shared.core.player
-import com.vueo.shared.core.media.*
+package com.tiveo.shared.core.player
+import com.tiveo.shared.core.media.*
 fun main() {
  val url="https://fixture.test/a.srt"
  val config=SubtitleTextTransform("aes-cbc","cue-lines",listOf(SubtitleCipherKey("key","iv")))

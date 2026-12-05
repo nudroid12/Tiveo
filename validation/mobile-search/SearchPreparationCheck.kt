@@ -1,8 +1,8 @@
-package com.vueo.mobile.ui
+package com.tiveo.mobile.ui
 
-import com.vueo.shared.core.media.*
-import com.vueo.shared.core.profile.KidsContentPolicy
-import com.vueo.shared.core.search.*
+import com.tiveo.shared.core.media.*
+import com.tiveo.shared.core.profile.KidsContentPolicy
+import com.tiveo.shared.core.search.*
 import kotlinx.coroutines.*
 
 fun main() = runBlocking {

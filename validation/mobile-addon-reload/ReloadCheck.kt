@@ -1,5 +1,5 @@
-package com.vueo.mobile.core.extensions
-import com.vueo.mobile.core.storage.AddonStore
+package com.tiveo.mobile.core.extensions
+import com.tiveo.mobile.core.storage.AddonStore
 import kotlinx.coroutines.*
 import java.util.concurrent.atomic.AtomicInteger
 

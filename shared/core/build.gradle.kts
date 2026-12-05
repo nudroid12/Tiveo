@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.vueo.shared.core"
+    namespace = "com.tiveo.shared.core"
     compileSdk = 36
 
     defaultConfig {

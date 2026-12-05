@@ -1,8 +1,8 @@
-package com.vueo.shared.core.extensions
+package com.tiveo.shared.core.extensions
 
 import android.content.Context
-import com.vueo.shared.core.storage.ContentManagerStore
-import com.vueo.mobile.core.extensions.MobileAddonConfigurationReloader
+import com.tiveo.shared.core.storage.ContentManagerStore
+import com.tiveo.mobile.core.extensions.MobileAddonConfigurationReloader
 import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -151,7 +151,7 @@ class AddonIdentityTest {
     }
     @Test fun actualMobileReloadAcceptsDuplicateManifestIdsAndKeepsToggle() = runBlocking {
         val store = ContentManagerStore(Context())
-        val engine = com.vueo.mobile.core.extensions.UnifiedMediaEngine()
+        val engine = com.tiveo.mobile.core.extensions.UnifiedMediaEngine()
         store.add(firstUrl); store.add(secondUrl); store.setAddonEnabled(firstUrl, false)
         val reload = MobileAddonConfigurationReloader(engine, store) { addon(it) }
         val first = reload.reload()
@@ -165,7 +165,7 @@ class AddonIdentityTest {
     }
     @Test fun failedManifestRefreshRetainsBothInstallations() = runBlocking {
         val store = ContentManagerStore(Context())
-        val engine = com.vueo.mobile.core.extensions.UnifiedMediaEngine()
+        val engine = com.tiveo.mobile.core.extensions.UnifiedMediaEngine()
         store.add(firstUrl); store.add(secondUrl)
         MobileAddonConfigurationReloader(engine, store) { addon(it) }.reload()
         store.setAddonEnabled(secondUrl, false)

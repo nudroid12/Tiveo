@@ -1,8 +1,8 @@
-package com.vueo.shared.core.collections
+package com.tiveo.shared.core.collections
 
 import android.content.Context
-import com.vueo.shared.core.extensions.*
-import com.vueo.shared.core.media.*
+import com.tiveo.shared.core.extensions.*
+import com.tiveo.shared.core.media.*
 import java.nio.file.Files
 import kotlinx.coroutines.*
 import org.junit.Assert.*

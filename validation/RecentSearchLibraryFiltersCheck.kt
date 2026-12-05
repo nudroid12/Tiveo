@@ -1,7 +1,7 @@
-package com.vueo.shared.core.storage
+package com.tiveo.shared.core.storage
 
 import android.content.Context
-import com.vueo.shared.core.media.MediaItem
+import com.tiveo.shared.core.media.MediaItem
 
 fun main() {
     var checks = 0

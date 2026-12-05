@@ -1,4 +1,4 @@
-package com.vueo.tv.player
+package com.tiveo.tv.player
 fun main() {
     fun e(t: String, a: Long, b: Long) = TvSubtitleTemporalPolicy.Event(t, a*1_000_000, b*1_000_000)
     val info = listOf(e("title",0,12),e("name",0,12),e("age",0,12))

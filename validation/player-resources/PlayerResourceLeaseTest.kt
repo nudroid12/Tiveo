@@ -1,4 +1,4 @@
-package com.vueo.mobile.ui
+package com.tiveo.mobile.ui
 
 import org.junit.Assert.*
 import org.junit.Test

@@ -1,4 +1,4 @@
-package com.vueo.shared.core.player
+package com.tiveo.shared.core.player
 object SubtitleCipherDecoder {
  val entered = java.util.concurrent.CountDownLatch(1)
  val release = java.util.concurrent.CountDownLatch(1)

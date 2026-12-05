@@ -1,4 +1,4 @@
-package com.vueo.mobile.ui.components
+package com.tiveo.mobile.ui.components
 
 fun main() {
     var checks = 0

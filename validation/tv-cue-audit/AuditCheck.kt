@@ -1,7 +1,7 @@
-package com.vueo.tv.player
+package com.tiveo.tv.player
 import androidx.media3.common.text.Cue
-import com.vueo.shared.core.player.SubtitleFlowDiagnostics
-import com.vueo.shared.core.diagnostics.PerformanceDiagnostics
+import com.tiveo.shared.core.player.SubtitleFlowDiagnostics
+import com.tiveo.shared.core.diagnostics.PerformanceDiagnostics
 fun main(){
  val caption="Fixture secret words"
  val cue=Cue.Builder().setText(caption).setLine(-2f,Cue.LINE_TYPE_NUMBER).setPosition(.5f).build()

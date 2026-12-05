@@ -5,7 +5,7 @@ Does not simulate Android rendering or prove elapsed display latency.
 from pathlib import Path
 import subprocess,shutil,tempfile,sys
 root=Path(sys.argv[1] if len(sys.argv)>1 else '.')
-s=(root/'tv/src/main/java/com/vueo/tv/ui/player/TvSubtitlePlayerView.kt').read_text()
+s=(root/'tv/src/main/java/com/tiveo/tv/ui/player/TvSubtitlePlayerView.kt').read_text()
 start=s.index('    private fun currentPresentationCues()')
 end=s.index('    private fun refreshRenderedCues()',start)
 method=s[start:end]

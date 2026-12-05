@@ -1,4 +1,4 @@
-package com.vueo.tv.player
+package com.tiveo.tv.player
 import androidx.media3.common.text.Cue
 
 fun main() {

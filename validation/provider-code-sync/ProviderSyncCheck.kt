@@ -1,4 +1,4 @@
-package com.vueo.shared.core.plugin
+package com.tiveo.shared.core.plugin
 import android.content.Context
 import java.nio.file.Files
 import kotlinx.coroutines.*

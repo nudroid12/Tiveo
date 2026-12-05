@@ -13,15 +13,15 @@
 
     <application
         android:usesCleartextTraffic="true"
-        android:name="com.vueo.shared.core.diagnostics.TiveoApplication"
+        android:name="com.tiveo.shared.core.diagnostics.TiveoApplication"
         android:allowBackup="false"
-        android:banner="@drawable/vueo_tv_banner_art"
+        android:banner="@drawable/tiveo_tv_banner_art"
         android:icon="@drawable/tiveo_tv_installer_icon"
         android:label="Tiveo"
-        android:logo="@drawable/vueo_tv_logo"
+        android:logo="@drawable/tiveo_tv_logo"
         android:roundIcon="@drawable/tiveo_tv_installer_icon_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.VUEOTV">
+        android:theme="@style/Theme.TIVEOTV">
         <activity
             android:name=".MainActivity"
             android:icon="@drawable/tiveo_tv_installer_icon"
@@ -59,12 +59,12 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.vueo.updates"
+            android:authorities="${applicationId}.tiveo.updates"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/vueo_tv_update_paths" />
+                android:resource="@xml/tiveo_tv_update_paths" />
         </provider>
 
     </application>

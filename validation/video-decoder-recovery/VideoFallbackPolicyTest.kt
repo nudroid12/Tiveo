@@ -1,4 +1,4 @@
-package com.vueo.shared.core.player
+package com.tiveo.shared.core.player
 
 private fun hevc(width: Int = 2592, height: Int = 1080, codecs: String = "hvc1.1.6.L150.90") =
     VideoFallbackFormat("video/hevc", codecs, width, height, 24f)

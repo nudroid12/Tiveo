@@ -1,4 +1,4 @@
-package com.vueo.shared.core.diagnostics
+package com.tiveo.shared.core.diagnostics
 object PerformanceDiagnostics { var enabled=true; fun isCollecting()=enabled }
 object ProviderDiagnostics { fun isCollecting()=false }
 object RuntimeDiagnostics {

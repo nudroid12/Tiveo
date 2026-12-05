@@ -1,5 +1,5 @@
-package com.vueo.shared.core.storage
-import com.vueo.shared.core.media.MediaItem
+package com.tiveo.shared.core.storage
+import com.tiveo.shared.core.media.MediaItem
 fun main() {
  var checks=0
  fun verify(name:String,ok:Boolean){check(ok){name};checks++;println("PASS $name")}

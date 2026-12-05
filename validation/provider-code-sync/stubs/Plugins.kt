@@ -1,4 +1,4 @@
-package com.vueo.shared.core.plugin
+package com.tiveo.shared.core.plugin
 import android.content.Context
 import kotlinx.coroutines.*
 import java.util.concurrent.ConcurrentHashMap

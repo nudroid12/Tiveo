@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 android {
-    namespace = "com.vueo.shared.collections.ui"
+    namespace = "com.tiveo.shared.collections.ui"
     compileSdk = 36
     defaultConfig { minSdk = 23 }
     buildFeatures { compose = true }

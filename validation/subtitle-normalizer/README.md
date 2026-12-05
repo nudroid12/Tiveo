@@ -1,11 +1,11 @@
 # Subtitle normalizer regression
 
 Compile these sources together in a standalone Kotlin/JVM module:
-- shared/core/src/main/java/com/vueo/shared/core/player/SubtitleTextNormalizer.kt
+- shared/core/src/main/java/com/tiveo/shared/core/player/SubtitleTextNormalizer.kt
 - validation/subtitle-normalizer/LegacySubtitleTextNormalizer.kt
 - validation/subtitle-normalizer/NormalizerCheck.kt
 
-Run com.vueo.shared.core.player.NormalizerCheckKt with kotlin-stdlib on the classpath.
+Run com.tiveo.shared.core.player.NormalizerCheckKt with kotlin-stdlib on the classpath.
 
 LegacySubtitleTextNormalizer is an unchanged test oracle from the supplied source, renamed to avoid collision. Do not place this validation directory in the Android app source set.
 

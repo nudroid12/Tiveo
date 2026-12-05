@@ -1,9 +1,9 @@
-package com.vueo.validation
+package com.tiveo.validation
 
-import com.vueo.shared.core.stremio.*
-import com.vueo.shared.core.extensions.*
-import com.vueo.shared.core.source.*
-import com.vueo.shared.core.media.*
+import com.tiveo.shared.core.stremio.*
+import com.tiveo.shared.core.extensions.*
+import com.tiveo.shared.core.source.*
+import com.tiveo.shared.core.media.*
 import kotlinx.coroutines.*
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
@@ -31,9 +31,9 @@ fun main(): Unit = runBlocking {
         }
     }
     test("Mobile deep-link entry uses the same HTTP normalizer") {
-        check(com.vueo.mobile.core.extensions.normalizeStremioAddonManifestUrl("stremio://http://example.test/Cfg?key=x")=="http://example.test/Cfg/manifest.json?key=x")
-        check(com.vueo.mobile.core.extensions.normalizeStremioAddonManifestUrl(null)==null)
-        check(com.vueo.mobile.core.extensions.normalizeStremioAddonManifestUrl("file:///tmp/manifest.json")==null)
+        check(com.tiveo.mobile.core.extensions.normalizeStremioAddonManifestUrl("stremio://http://example.test/Cfg?key=x")=="http://example.test/Cfg/manifest.json?key=x")
+        check(com.tiveo.mobile.core.extensions.normalizeStremioAddonManifestUrl(null)==null)
+        check(com.tiveo.mobile.core.extensions.normalizeStremioAddonManifestUrl("file:///tmp/manifest.json")==null)
     }
     val manifestJson="""{"id":"test","name":"Test","version":"1","types":["movie","series"],"idPrefixes":["tt"],"resources":[{"name":"stream","types":["movie"],"idPrefixes":["tmdb:"]},"subtitles","meta","catalog"],"catalogs":[{"type":"movie","id":"top","extra":[{"name":"search"}]}]}"""
     val manifest=StremioManifestParser.parse("http://example.test/manifest.json?k=x",manifestJson)
@@ -79,8 +79,8 @@ fun main(): Unit = runBlocking {
         test("Real transport rejects file scheme before network") { check(runCatching{DefaultStremioHttpClient.get("file:///etc/hosts")}.isFailure) }
     } finally { server.stop(0) }
     test("HTTP episode artwork accepted without scheme rewrite") {
-        check(com.vueo.shared.core.player.EpisodeArtworkPolicy.usable("HTTP://example.test/episode.jpg")=="http://example.test/episode.jpg")
-        check(com.vueo.shared.core.player.EpisodeArtworkPolicy.usable("file:///tmp/art.jpg")==null)
+        check(com.tiveo.shared.core.player.EpisodeArtworkPolicy.usable("HTTP://example.test/episode.jpg")=="http://example.test/episode.jpg")
+        check(com.tiveo.shared.core.player.EpisodeArtworkPolicy.usable("file:///tmp/art.jpg")==null)
     }
     println("$passed checks passed")
     kotlin.system.exitProcess(0)

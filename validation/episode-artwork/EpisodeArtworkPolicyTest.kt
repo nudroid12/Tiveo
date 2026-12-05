@@ -1,4 +1,4 @@
-package com.vueo.shared.core.player
+package com.tiveo.shared.core.player
 
 import org.junit.Assert.*
 import org.junit.Test

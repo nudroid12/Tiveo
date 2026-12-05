@@ -2,8 +2,8 @@
 from pathlib import Path
 import sys,shutil,tempfile,subprocess
 root=Path(sys.argv[1] if len(sys.argv)>1 else '.')
-r=(root/'shared/core/src/main/java/com/vueo/shared/core/plugin/PluginRuntime.kt').read_text()
-s=(root/'shared/core/src/main/java/com/vueo/shared/core/source/SourceDiscoveryEngine.kt').read_text()
+r=(root/'shared/core/src/main/java/com/tiveo/shared/core/plugin/PluginRuntime.kt').read_text()
+s=(root/'shared/core/src/main/java/com/tiveo/shared/core/source/SourceDiscoveryEngine.kt').read_text()
 assert r.count('eligibleDiscoveryTargets(mediaType, animeContent, providerNameFilter)')==2
 assert 'return pluginEngine.discoveryProviderKeys(' in s
 assert 'configuredPluginProviders.forEach(::markProviderComplete)' not in s

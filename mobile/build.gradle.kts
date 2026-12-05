@@ -3,16 +3,16 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val vueoCiVersionCode =
+val tiveoCiVersionCode =
     System.getenv("VUEO_VERSION_CODE")
         ?.toIntOrNull()
-val vueoCiVersionName =
+val tiveoCiVersionName =
     System.getenv("VUEO_VERSION_NAME")
         ?.takeIf { it.isNotBlank() }
-val vueoKeystorePath =
+val tiveoKeystorePath =
     System.getenv("VUEO_KEYSTORE_PATH")
         ?.takeIf { it.isNotBlank() }
-val vueoKeystorePassword =
+val tiveoKeystorePassword =
     System.getenv("VUEO_KEYSTORE_PASSWORD")
         ?.takeIf { it.isNotBlank() }
 
@@ -27,7 +27,7 @@ val virioUpdateManifestUrl = providers.environmentVariable("GITHUB_REPOSITORY")
     .getOrElse("")
 
 android {
-    namespace = "com.vueo.mobile"
+    namespace = "com.tiveo.mobile"
     compileSdk = 36
 
     defaultConfig {
@@ -35,20 +35,20 @@ android {
         applicationId = "com.tiveo.mobile"
         minSdk = 23
         targetSdk = 36
-        versionCode = vueoCiVersionCode ?: 23
-        versionName = vueoCiVersionName ?: "0.9.6"
+        versionCode = tiveoCiVersionCode ?: 23
+        versionName = tiveoCiVersionName ?: "0.9.6"
     }
 
     signingConfigs {
-        create("vueoRelease") {
+        create("tiveoRelease") {
             if (
-                vueoKeystorePath != null &&
-                vueoKeystorePassword != null
+                tiveoKeystorePath != null &&
+                tiveoKeystorePassword != null
             ) {
-                storeFile = file(vueoKeystorePath)
-                storePassword = vueoKeystorePassword
+                storeFile = file(tiveoKeystorePath)
+                storePassword = tiveoKeystorePassword
                 keyAlias = "virio"
-                keyPassword = vueoKeystorePassword
+                keyPassword = tiveoKeystorePassword
             }
         }
     }
@@ -56,11 +56,11 @@ android {
     buildTypes {
         getByName("release") {
             if (
-                vueoKeystorePath != null &&
-                vueoKeystorePassword != null
+                tiveoKeystorePath != null &&
+                tiveoKeystorePassword != null
             ) {
                 signingConfig =
-                    signingConfigs.getByName("vueoRelease")
+                    signingConfigs.getByName("tiveoRelease")
             }
 
             // Release APKs are distributed directly, so keep the package lean.

@@ -4,16 +4,16 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
-        android:name="com.vueo.shared.core.diagnostics.TiveoApplication"
+        android:name="com.tiveo.shared.core.diagnostics.TiveoApplication"
         android:allowBackup="true"
-        android:fullBackupContent="@xml/vueo_backup_rules"
-        android:dataExtractionRules="@xml/vueo_data_extraction_rules"
+        android:fullBackupContent="@xml/tiveo_backup_rules"
+        android:dataExtractionRules="@xml/tiveo_data_extraction_rules"
         android:icon="@mipmap/virio_launcher"
         android:roundIcon="@mipmap/virio_launcher_round"
-        android:logo="@drawable/vueo_logo_mark"
+        android:logo="@drawable/tiveo_logo_mark"
         android:label="Tiveo"
         android:supportsRtl="true"
-        android:theme="@style/Theme.VUEO"
+        android:theme="@style/Theme.TIVEO"
         android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
@@ -42,12 +42,12 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.vueo.updates"
+            android:authorities="${applicationId}.tiveo.updates"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/vueo_update_paths" />
+                android:resource="@xml/tiveo_update_paths" />
         </provider>
     </application>
 </manifest>

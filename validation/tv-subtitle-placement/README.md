@@ -3,8 +3,8 @@
 Run extract_policy.py REPO_ROOT TEMP_OUTPUT_DIR. This extracts the actual production stacking and layer-selection methods, not a separately copied implementation.
 
 Compile the extracted Kotlin sources with stubs/*.kt, PlacementCheck.kt and CommentaryCheck.kt using Kotlin/JVM plus kotlin-stdlib. Run:
-- com.vueo.tv.player.PlacementCheckKt
-- com.vueo.tv.player.CommentaryCheckKt
+- com.tiveo.tv.player.PlacementCheckKt
+- com.tiveo.tv.player.CommentaryCheckKt
 
 The small Cue/text substitutes validate policy deterministically without loading Android natives. They do not validate Android drawing.
 

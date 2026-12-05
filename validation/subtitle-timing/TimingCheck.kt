@@ -1,6 +1,6 @@
-package com.vueo.shared.core.player
-import com.vueo.shared.core.diagnostics.*
-import com.vueo.shared.core.media.*
+package com.tiveo.shared.core.player
+import com.tiveo.shared.core.diagnostics.*
+import com.tiveo.shared.core.media.*
 import androidx.media3.datasource.*
 import android.net.Uri
 import javax.crypto.Cipher

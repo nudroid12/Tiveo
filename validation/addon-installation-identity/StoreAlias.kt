@@ -1,2 +1,2 @@
-package com.vueo.mobile.core.storage
-typealias AddonStore = com.vueo.shared.core.storage.ContentManagerStore
+package com.tiveo.mobile.core.storage
+typealias AddonStore = com.tiveo.shared.core.storage.ContentManagerStore

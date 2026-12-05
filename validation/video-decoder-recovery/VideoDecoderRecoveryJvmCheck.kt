@@ -1,4 +1,4 @@
-package com.vueo.shared.core.player
+package com.tiveo.shared.core.player
 
 import androidx.media3.common.C
 import androidx.media3.common.Format
@@ -7,7 +7,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
-import com.vueo.shared.core.diagnostics.RuntimeDiagnostics
+import com.tiveo.shared.core.diagnostics.RuntimeDiagnostics
 import com.google.common.collect.ImmutableList
 import java.lang.reflect.Proxy
 

@@ -1,6 +1,6 @@
-package com.vueo.shared.core.search
+package com.tiveo.shared.core.search
 
-import com.vueo.shared.core.media.MediaItem
+import com.tiveo.shared.core.media.MediaItem
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import org.junit.Assert.*

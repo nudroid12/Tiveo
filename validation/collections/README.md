@@ -12,7 +12,7 @@ AtomicFile implementation or live addon responses.
 
 Dependencies: Kotlin 2.3.21 stdlib, kotlinx-coroutines-core-jvm 1.10.2,
 org.json:json 20240303, junit 4.13.2 and hamcrest-core 1.3.
-JUnit entry: com.vueo.shared.core.collections.CollectionTest.
+JUnit entry: com.tiveo.shared.core.collections.CollectionTest.
 
 The new CollectionScreens.kt also passed a separate compilation with the
 Kotlin 2.3.21 Compose compiler and real Compose BOM 2026.06.01 artifacts,

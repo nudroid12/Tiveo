@@ -1,7 +1,7 @@
-package com.vueo.mobile.ui
+package com.tiveo.mobile.ui
 
-import com.vueo.shared.core.media.MediaItem
-import com.vueo.shared.core.media.EpisodeItem
+import com.tiveo.shared.core.media.MediaItem
+import com.tiveo.shared.core.media.EpisodeItem
 import kotlin.random.Random
 
 fun main() {

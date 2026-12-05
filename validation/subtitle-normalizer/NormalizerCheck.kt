@@ -1,4 +1,4 @@
-package com.vueo.shared.core.player
+package com.tiveo.shared.core.player
 
 private fun normalize(s: String) = String(SubtitleTextNormalizer.normalize(s.toByteArray()), Charsets.UTF_8)
 fun main() {
