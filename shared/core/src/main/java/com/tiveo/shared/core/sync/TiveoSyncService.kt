@@ -1,5 +1,7 @@
 package com.tiveo.shared.core.sync
 
+import com.tiveo.shared.core.storage.localTiveoPreferenceName
+
 import android.content.Context
 import android.content.SharedPreferences
 import com.tiveo.shared.core.storage.ProfileStore
@@ -35,7 +37,7 @@ class TiveoSyncService private constructor(private val context: Context) {
     private val lock=Any()
     private val scheduleLock=Any()
     private val authFile=SyncSecureFile(context,"auth")
-    private val options=context.getSharedPreferences("vueo_sync_options",Context.MODE_PRIVATE)
+    private val options=context.getSharedPreferences("tiveo_sync_options",Context.MODE_PRIVATE)
     private val adapter=SyncLocalAdapter(context)
     private val trakt=TraktAccountStore(context)
     @Volatile private var session: JSONObject? = null
@@ -93,7 +95,7 @@ class TiveoSyncService private constructor(private val context: Context) {
                 migrateSyncControl()
                 val saved=authFile.read()
                 if (saved!=null) { session=saved; loadRepositories(saved.getJSONObject("user").getString("id")) }
-                listeners.forEach { (file,listener) -> context.getSharedPreferences(file,Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(listener) }
+                listeners.forEach { (file,listener) -> context.getSharedPreferences(localTiveoPreferenceName(file),Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(listener) }
                 ready=true
                 _state.value=if (!connected()) "Not connected" else if(syncEnabled()) "Ready to sync" else "Sync off. Changes stay on this device."
                 changed()

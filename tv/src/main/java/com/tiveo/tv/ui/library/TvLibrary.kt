@@ -85,7 +85,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-private const val LIBRARY_UI_PREFS = "vueo_library_ui"
+private const val LIBRARY_UI_PREFS = "tiveo_library_ui"
 private const val LIBRARY_GRID_VIEW_KEY = "grid_view"
 private const val LIBRARY_HEADER_ITEMS = 1
 

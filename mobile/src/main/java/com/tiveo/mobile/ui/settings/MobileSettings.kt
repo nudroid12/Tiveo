@@ -110,7 +110,7 @@ internal enum class SeekGestureSensitivity(
     HIGH("High", 20L),
 }
 
-private const val PLAYER_GESTURE_PREFS = "vueo_player_gestures"
+private const val PLAYER_GESTURE_PREFS = "tiveo_player_gestures"
 private const val SEEK_SENSITIVITY_KEY = "seek_sensitivity"
 private const val CONTENT_WARNINGS_KEY = "content_warnings"
 

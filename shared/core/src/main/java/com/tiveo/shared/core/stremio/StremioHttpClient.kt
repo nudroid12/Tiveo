@@ -37,7 +37,7 @@ object DefaultStremioHttpClient : StremioHttpClient {
         val request = Request.Builder()
             .url(url)
             .header("Accept", "application/json, text/plain;q=0.9, */*;q=0.8")
-            .header("User-Agent", "VUEO-NEXT")
+            .header("User-Agent", "TIVEO")
             .build()
 
         return suspendCancellableCoroutine { continuation ->

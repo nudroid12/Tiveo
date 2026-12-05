@@ -1422,7 +1422,7 @@ class LibraryStore(
 
     companion object {
         private const val PREFS_NAME =
-            "vueo_library"
+            "tiveo_library"
 
         private const val KEY_WATCHLIST =
             "watchlist"

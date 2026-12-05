@@ -356,7 +356,7 @@ internal fun LibraryScreen(
     val libraryUiPreferences =
         remember {
             context.getSharedPreferences(
-                "vueo_library_ui",
+                "tiveo_library_ui",
                 Context.MODE_PRIVATE,
             )
         }

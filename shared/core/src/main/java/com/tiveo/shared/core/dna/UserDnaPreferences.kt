@@ -154,7 +154,7 @@ class UserDnaPreferences(
 
     companion object {
         private const val PREFS_NAME =
-            "vueo_settings"
+            "tiveo_settings"
 
         private const val KEY_USER_DNA_ENABLED =
             "user_dna_enabled"

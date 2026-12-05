@@ -1,5 +1,7 @@
 package com.tiveo.shared.core.sync
 
+import com.tiveo.shared.core.storage.localTiveoPreferenceName
+
 import android.content.Context
 import com.tiveo.shared.core.plugin.PluginRuntimeCache
 import com.tiveo.shared.core.storage.PlaybackStore
@@ -10,7 +12,7 @@ import org.json.JSONObject
 /** Explicit allowlist: no UI, decoder, subtitle/audio, cache, logs or provider code. */
 internal class SyncLocalAdapter(private val context: Context) {
     val files = listOf("vueo_profiles","vueo_library","vueo_plugins","vueo_content_manager","vueo_settings","vueo_trakt","vueo_smartsubs_sync_signal")
-    private fun prefs(file: String) = context.getSharedPreferences(file,Context.MODE_PRIVATE)
+    private fun prefs(file: String) = context.getSharedPreferences(localTiveoPreferenceName(file),Context.MODE_PRIVATE)
     private fun key(file: String, profile: String, base: String, item: String = "") =
         JSONArray(listOf(file,profile,base,item)).toString()
     private fun scoped(profile: String, base: String) = if (profile == "default") base else "profile:$profile:$base"

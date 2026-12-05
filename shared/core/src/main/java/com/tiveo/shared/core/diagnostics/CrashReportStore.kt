@@ -6,6 +6,7 @@ import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import android.util.AtomicFile
+import com.tiveo.shared.core.storage.migrateTiveoPreferenceNames
 import org.json.JSONObject
 import java.io.File
 
@@ -13,12 +14,13 @@ import java.io.File
 class TiveoApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        migrateTiveoPreferenceNames(this)
         RuntimeDiagnostics.install(this)
     }
 }
 
 object CrashReportStore {
-    private const val PREFS = "vueo_crash_recovery"
+    private const val PREFS = "tiveo_crash_recovery"
     private const val FILE = "last_crash.json"
     private const val NATIVE_TOMBSTONE_FILE = "last_native_tombstone.pb"
     private const val MAX_NATIVE_TOMBSTONE_BYTES = 4 * 1024 * 1024L

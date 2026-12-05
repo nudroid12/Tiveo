@@ -378,7 +378,7 @@ class PlaybackStore(
         "updated_at:$mediaKey"
 
     companion object {
-        private const val PREFS_NAME = "vueo_playback"
+        private const val PREFS_NAME = "tiveo_playback"
         private val PERSISTENCE_LOCK = Any()
     }
 }

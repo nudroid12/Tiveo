@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 private const val PrivateSourcesKey = "private_sources"
 
 private fun privateSourcePreferences(context: Context): SharedPreferences =
-    context.applicationContext.getSharedPreferences("vueo_tv_browse", Context.MODE_PRIVATE)
+    context.applicationContext.getSharedPreferences("tiveo_tv_browse", Context.MODE_PRIVATE)
 
 internal fun setTvPrivateSources(context: Context, enabled: Boolean) {
     privateSourcePreferences(context).edit().putBoolean(PrivateSourcesKey, enabled).apply()

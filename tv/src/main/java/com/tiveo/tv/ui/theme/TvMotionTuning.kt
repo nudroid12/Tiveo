@@ -75,7 +75,7 @@ internal data class TvMotionValues(
 }
 
 internal object TvMotionTuning {
-    private const val PREFS = "vueo_tv_motion_temporary_v1"
+    private const val PREFS = "tiveo_tv_motion_temporary_v1"
     private var loaded = false
     var enabled by mutableStateOf(false)
     var reduceMotion by mutableStateOf(false)
@@ -131,7 +131,7 @@ internal object TvMotionTuning {
         return json
     }
     fun exportJson(): String = JSONObject().apply {
-        put("schema", "vueo_tv_motion_v1")
+        put("schema", "tiveo_tv_motion_v1")
         put("enabled", enabled); put("reduceMotion", reduceMotion)
         put("values", serializedValues())
     }.toString(2)

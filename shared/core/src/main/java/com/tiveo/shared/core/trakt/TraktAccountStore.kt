@@ -13,14 +13,14 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** A token pair is encrypted and committed in one preference value, including rotated refresh tokens. */
 internal class TraktAccountStore(private val context: Context) {
-    val prefs = context.applicationContext.getSharedPreferences("vueo_trakt", Context.MODE_PRIVATE)
+    val prefs = context.applicationContext.getSharedPreferences("tiveo_trakt", Context.MODE_PRIVATE)
     fun key(profile: String, name: String) = "profile:$profile:$name"
     fun connected(profile: String) = prefs.contains(key(profile, "session"))
     @Synchronized private fun secret(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey("vueo_trakt_tokens", null) as? SecretKey)?.let { return it }
+        (store.getKey("tiveo_trakt_tokens", null) as? SecretKey)?.let { return it }
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
-            init(KeyGenParameterSpec.Builder("vueo_trakt_tokens", KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            init(KeyGenParameterSpec.Builder("tiveo_trakt_tokens", KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
         }.generateKey()
     }

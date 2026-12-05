@@ -202,7 +202,7 @@ class TiveoUpdateStore(
 
     companion object {
         private const val PREFS_NAME =
-            "vueo_update_state"
+            "tiveo_update_state"
         private const val KEY_RELEASE_JSON =
             "latest_release_json"
         private const val KEY_LAST_CHECKED_AT =

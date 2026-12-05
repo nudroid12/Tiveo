@@ -4,16 +4,16 @@ plugins {
 }
 
 val tiveoCiVersionCode =
-    System.getenv("VUEO_VERSION_CODE")
+    (System.getenv("TIVEO_VERSION_CODE") ?: System.getenv("VUEO_VERSION_CODE"))
         ?.toIntOrNull()
 val tiveoTvCiVersionName =
-    System.getenv("VUEO_TV_VERSION_NAME")
+    (System.getenv("TIVEO_TV_VERSION_NAME") ?: System.getenv("VUEO_TV_VERSION_NAME"))
         ?.takeIf { it.isNotBlank() }
 val tiveoKeystorePath =
-    System.getenv("VUEO_KEYSTORE_PATH")
+    (System.getenv("TIVEO_KEYSTORE_PATH") ?: System.getenv("VUEO_KEYSTORE_PATH"))
         ?.takeIf { it.isNotBlank() }
 val tiveoKeystorePassword =
-    System.getenv("VUEO_KEYSTORE_PASSWORD")
+    (System.getenv("TIVEO_KEYSTORE_PASSWORD") ?: System.getenv("VUEO_KEYSTORE_PASSWORD"))
         ?.takeIf { it.isNotBlank() }
 
 val virioUpdateManifestUrl = providers.environmentVariable("GITHUB_REPOSITORY")

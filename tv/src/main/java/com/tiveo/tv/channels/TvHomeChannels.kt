@@ -33,7 +33,7 @@ object TvHomeChannels {
     private const val PREFIX = "vueo.home.v1."
     fun accepts(uri: Uri?): Boolean = uri?.scheme == "tiveo" && uri.host == "channel"
     private fun key(item: MediaItem) = "${item.type}:${item.id}"
-    private fun prefs(context: Context) = context.getSharedPreferences("vueo_settings", Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.getSharedPreferences("tiveo_settings", Context.MODE_PRIVATE)
     private fun uri(profile: String, kind: String, media: MediaItem? = null): Uri = Uri.Builder()
         .scheme("tiveo").authority("channel").appendQueryParameter("profile", profile)
         .appendQueryParameter("kind", kind).apply { media?.let { appendQueryParameter("media", key(it)) } }.build()

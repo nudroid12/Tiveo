@@ -1107,7 +1107,7 @@ class SettingsStore(
 
     companion object {
         private const val PREFS_NAME =
-            "vueo_settings"
+            "tiveo_settings"
 
         private const val KEY_RESUME_PLAYBACK =
             "resume_playback"

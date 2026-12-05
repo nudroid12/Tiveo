@@ -1,3 +1,4 @@
 <full-backup-content>
+    <exclude domain="sharedpref" path="tiveo_trakt.xml" />
     <exclude domain="sharedpref" path="vueo_trakt.xml" />
 </full-backup-content>

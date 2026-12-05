@@ -38,7 +38,7 @@ data class TvUpdateCheckResult(
 )
 
 private class TvUpdateStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("vueo_tv_update_state", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences("tiveo_tv_update_state", Context.MODE_PRIVATE)
 
     fun latestRelease(): TvUpdateRelease? {
         val raw = prefs.getString("latest_release_json", null) ?: return null

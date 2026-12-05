@@ -47,7 +47,7 @@ data class LibraryFilters(
 )
 
 class LibraryFilterStore(context: Context, private val profileId: String) {
-    private val prefs = context.applicationContext.getSharedPreferences("vueo_library", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences("tiveo_library", Context.MODE_PRIVATE)
     private fun key(history: Boolean) = ProfileStore.scopedPreferenceKey(profileId,
         if (history) "history_filter_v1" else "watchlist_filter_v1")
 

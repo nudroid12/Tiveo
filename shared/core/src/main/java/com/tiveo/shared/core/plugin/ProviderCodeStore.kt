@@ -181,7 +181,7 @@ class ProviderCodeStore(context: Context) {
 
     companion object {
         private val SCRIPT_FILE_PATTERN = Regex("[0-9a-f]{64}\\.js")
-        private const val CACHE_DIRECTORY = "vueo_plugin_scrapers"
+        private const val CACHE_DIRECTORY = "tiveo_plugin_scrapers"
         private const val LEGACY_CACHE_DIRECTORY = "nuvio_plugin_scrapers"
 
         internal fun clearStoredCode(context: Context) {

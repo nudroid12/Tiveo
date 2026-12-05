@@ -26,7 +26,7 @@ object RecentSearchPolicy {
 
 /** Local, profile-pinned search history. Not part of the remote sync allowlist. */
 class RecentSearchStore(context: Context, profileId: String) {
-    private val prefs = context.applicationContext.getSharedPreferences("vueo_library", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences("tiveo_library", Context.MODE_PRIVATE)
     private val storageKey = ProfileStore.scopedPreferenceKey(profileId, "recent_searches_v1")
 
     fun entries(): List<RecentSearch> = synchronized(LOCK) {

@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.update
 
 /** Local, per-profile Home row toggle, independent of recommendation/DNA settings. */
 class NewEpisodesPreferences(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("vueo_settings", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences("tiveo_settings", Context.MODE_PRIVATE)
     private fun key(profileId: String) = ProfileStore.scopedPreferenceKey(profileId, "home_new_episodes_enabled")
 
     fun enabled(profileId: String): Boolean = prefs.getBoolean(key(profileId), true)

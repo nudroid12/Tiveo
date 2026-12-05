@@ -46,7 +46,7 @@ import java.util.zip.ZipOutputStream
  * player activity and overall scan timings can be correlated without provider debug details.
  */
 object PerformanceDiagnostics {
-    private const val PREFS = "vueo_performance_diagnostics"
+    private const val PREFS = "tiveo_performance_diagnostics"
     private const val KEY_ENABLED = "enabled"
     private const val MAX_EVENTS = 5_000
     private const val SYSTEM_SAMPLE_MS = 1_500L
@@ -713,7 +713,7 @@ object PerformanceDiagnostics {
 
     fun saveBundle(context: Context): SaveResult {
         install(context)
-        val displayName = "VUEO_Performance_${SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())}.zip"
+        val displayName = "TIVEO_Performance_${SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())}.zip"
         val metadata = buildMetadata(context)
 
         if (Build.VERSION.SDK_INT >= 29) {

@@ -34,7 +34,7 @@ object CatalogDiscoveryCache {
         600
 
     private const val PREFS_NAME =
-        "vueo_catalog_cache"
+        "tiveo_catalog_cache"
 
     // v2 invalidates the old cache that could only contain the first 10 rows.
     private const val KEY_HOME =

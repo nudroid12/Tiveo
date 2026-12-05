@@ -149,7 +149,7 @@ class ContentManagerStore(context: Context) {
         "addon_enabled:${manifestUrl.trim()}"
 
     companion object {
-        private const val PREFS_NAME = "vueo_content_manager"
+        private const val PREFS_NAME = "tiveo_content_manager"
         private const val KEY_MANIFEST_URLS = "stremio_manifest_urls"
         private const val KEY_CATALOG_ORDER = "catalog_order"
         private const val KEY_RANDOM_CATALOG_ORDER = "random_catalog_order"

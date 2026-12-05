@@ -4,9 +4,9 @@ import android.content.Context
 
 data class TiveoDataNamespace(
     val profilePrefsName: String = ProfileStore.PREFS_NAME,
-    val libraryPrefsName: String = "vueo_library",
-    val playbackPrefsName: String = "vueo_playback",
-    val settingsPrefsName: String = "vueo_settings",
+    val libraryPrefsName: String = "tiveo_library",
+    val playbackPrefsName: String = "tiveo_playback",
+    val settingsPrefsName: String = "tiveo_settings",
 )
 
 /**

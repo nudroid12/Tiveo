@@ -175,7 +175,7 @@ internal fun TvSettingsScreen(
 ) {
     val context = LocalContext.current
     val preferences = remember(context) {
-        context.applicationContext.getSharedPreferences("vueo_tv_browse", Context.MODE_PRIVATE)
+        context.applicationContext.getSharedPreferences("tiveo_tv_browse", Context.MODE_PRIVATE)
     }
     val privateSources = tvPrivateSourcesEnabled()
     val hideHistory by remember(context) { WatchHistoryVisibility.observe(context.applicationContext) }

@@ -32,7 +32,7 @@ import java.util.zip.ZipOutputStream
 
 object RuntimeDiagnostics {
     private const val FILE_NAME = "vueo_runtime_diagnostics.log"
-    private const val PREFS = "vueo_crash_diagnostics"
+    private const val PREFS = "tiveo_crash_diagnostics"
     private const val KEY_ENABLED = "enabled"
     private const val ROTATE_AT_BYTES = 512 * 1024L
     private const val KEEP_BYTES = 256 * 1024
@@ -457,7 +457,7 @@ object RuntimeDiagnostics {
         return buildRaw(context, readBody())
     }
 
-    /** Saves one ZIP to Downloads/VUEO on Android 10+, or app Documents on older Android. */
+    /** Saves one ZIP to Downloads/Tiveo on Android 10+, or app Documents on older Android. */
     fun saveBundle(context: Context): DiagnosticSaveResult {
         install(context)
         flushWriter()
@@ -467,7 +467,7 @@ object RuntimeDiagnostics {
         val metadata = buildMetadata(context)
         val crashReport = CrashReportStore.exportCrashReport(context)
         val tombstone = CrashReportStore.nativeTombstoneFile(context)
-        val displayName = "VUEO_Log_${SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())}.zip"
+        val displayName = "TIVEO_Log_${SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())}.zip"
 
         if (Build.VERSION.SDK_INT >= 29) {
             val resolver = context.contentResolver

@@ -6,7 +6,7 @@ import org.json.JSONObject
 
 /** Encrypted credentials. Account sync shares only the API key; sessions and switches are local. */
 class SmartSubsSettingsStore(context: Context) {
-    private val syncSignal = context.applicationContext.getSharedPreferences("vueo_smartsubs_sync_signal", Context.MODE_PRIVATE)
+    private val syncSignal = context.applicationContext.getSharedPreferences("tiveo_smartsubs_sync_signal", Context.MODE_PRIVATE)
     private val file = SyncSecureFile(context.applicationContext, "smartsubs")
 
     data class Configuration(

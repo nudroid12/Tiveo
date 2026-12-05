@@ -1,4 +1,10 @@
 <data-extraction-rules>
-    <cloud-backup><exclude domain="sharedpref" path="vueo_trakt.xml" /></cloud-backup>
-    <device-transfer><exclude domain="sharedpref" path="vueo_trakt.xml" /></device-transfer>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="tiveo_trakt.xml" />
+        <exclude domain="sharedpref" path="vueo_trakt.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="tiveo_trakt.xml" />
+        <exclude domain="sharedpref" path="vueo_trakt.xml" />
+    </device-transfer>
 </data-extraction-rules>

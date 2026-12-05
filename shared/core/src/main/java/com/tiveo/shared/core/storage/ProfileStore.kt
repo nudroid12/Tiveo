@@ -644,7 +644,7 @@ class ProfileStore(
         private const val PARENT_PIN_ID = "__parental_guard__"
 
         const val PREFS_NAME =
-            "vueo_profiles"
+            "tiveo_profiles"
 
         const val DEFAULT_PROFILE_ID =
             "default"
@@ -687,13 +687,13 @@ class ProfileStore(
 
         private val DEFAULT_SCOPED_PREFERENCE_FILES =
             setOf(
-                "vueo_trakt",
-                "vueo_library",
-                "vueo_playback",
-                "vueo_settings",
-                "vueo_tv_library",
-                "vueo_tv_playback",
-                "vueo_tv_settings",
+                "tiveo_trakt",
+                "tiveo_library",
+                "tiveo_playback",
+                "tiveo_settings",
+                "tiveo_tv_library",
+                "tiveo_tv_playback",
+                "tiveo_tv_settings",
             )
 
         fun profilePrefix(

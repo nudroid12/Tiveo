@@ -7,7 +7,7 @@ import org.json.JSONObject
 
 /** Device-local next-episode index, stored once per title rather than inside every history entry. */
 internal class LibraryEpisodeCache(context: Context) {
-    private val prefs=context.getSharedPreferences("vueo_library_episode_index",Context.MODE_PRIVATE)
+    private val prefs=context.getSharedPreferences("tiveo_library_episode_index",Context.MODE_PRIVATE)
     fun save(type: String,id: String,episodes: List<EpisodeItem>) {
         if(episodes.isEmpty()) return
         val array=JSONArray(episodes.map { e -> JSONObject().put("id",e.id).put("title",e.title)

@@ -293,7 +293,7 @@ class TvWatchNextPublisher(
 
     companion object {
         private const val INTERNAL_ID_PREFIX = "vueo:watch-next:"
-        private const val PREFS_NAME = "vueo_tv_watch_next"
+        private const val PREFS_NAME = "tiveo_tv_watch_next"
         private const val KEY_LAST_FINGERPRINT = "last_fingerprint"
         private const val COLUMN_ID = "_id"
         private const val COLUMN_INTERNAL_PROVIDER_ID = "internal_provider_id"

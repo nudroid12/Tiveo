@@ -374,7 +374,7 @@ class PluginHealthStore(
 
     companion object {
         private const val PREFS_NAME =
-            "vueo_plugin_health"
+            "tiveo_plugin_health"
 
         private const val LEGACY_KEY_RECORDS =
             "provider_health_records"

@@ -7,7 +7,7 @@ import kotlinx.coroutines.withContext
 object TiveoDataMigration {
     const val CURRENT_SCHEMA_VERSION = 2
 
-    private const val PREFS_NAME = "vueo_data_migrations"
+    private const val PREFS_NAME = "tiveo_data_migrations"
     private const val KEY_SCHEMA_VERSION = "schema_version"
 
     suspend fun migrateIfNeeded(
@@ -51,11 +51,11 @@ object TiveoDataMigration {
         context: Context,
     ) {
         val settings = context.getSharedPreferences(
-            "vueo_settings",
+            "tiveo_settings",
             Context.MODE_PRIVATE,
         )
         val plugins = context.getSharedPreferences(
-            "vueo_plugins",
+            "tiveo_plugins",
             Context.MODE_PRIVATE,
         )
 

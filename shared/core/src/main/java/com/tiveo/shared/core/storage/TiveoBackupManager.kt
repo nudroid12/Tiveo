@@ -33,49 +33,50 @@ data class TiveoRestoreSummary(
 object TiveoBackupManager {
     const val CURRENT_SCHEMA_VERSION = 3
 
-    private const val FORMAT = "vueo-backup"
+    private const val FORMAT = "tiveo-backup"
+    private const val LEGACY_FORMAT = "vueo-backup"
 
     private val backupPreferenceFiles = listOf(
-        "vueo_content_manager",
-        "vueo_tv_content_manager",
-        "vueo_plugins",
-        "vueo_settings",
-        "vueo_tv_settings",
-        "vueo_library",
-        "vueo_tv_library",
-        "vueo_playback",
-        "vueo_tv_playback",
-        "vueo_profiles",
+        "tiveo_content_manager",
+        "tiveo_tv_content_manager",
+        "tiveo_plugins",
+        "tiveo_settings",
+        "tiveo_tv_settings",
+        "tiveo_library",
+        "tiveo_tv_library",
+        "tiveo_playback",
+        "tiveo_tv_playback",
+        "tiveo_profiles",
     )
 
     private val credentialKeys = mapOf(
-        "vueo_plugins" to setOf(
+        "tiveo_plugins" to setOf(
             "tmdb_api_key",
         ),
-        "vueo_settings" to setOf(
+        "tiveo_settings" to setOf(
             "mdblist_api_key",
         ),
-        "vueo_tv_settings" to setOf(
+        "tiveo_tv_settings" to setOf(
             "mdblist_api_key",
         ),
     )
 
     private val retiredPreferenceKeys = mapOf(
-        "vueo_settings" to setOf(
+        "tiveo_settings" to setOf(
             "gemini_api_key",
             "gemini_ai_insights",
         ),
-        "vueo_tv_settings" to setOf(
+        "tiveo_tv_settings" to setOf(
             "gemini_api_key",
             "gemini_ai_insights",
         ),
     )
 
     private val mobileToTvAliases = mapOf(
-        "vueo_content_manager" to "vueo_tv_content_manager",
-        "vueo_settings" to "vueo_tv_settings",
-        "vueo_library" to "vueo_tv_library",
-        "vueo_playback" to "vueo_tv_playback",
+        "tiveo_content_manager" to "tiveo_tv_content_manager",
+        "tiveo_settings" to "tiveo_tv_settings",
+        "tiveo_library" to "tiveo_tv_library",
+        "tiveo_playback" to "tiveo_tv_playback",
     )
 
     private val tvToMobileAliases = mobileToTvAliases.entries
@@ -84,14 +85,14 @@ object TiveoBackupManager {
     private val resetPreferenceFiles = (
         backupPreferenceFiles +
             listOf(
-                "vueo_plugin_health",
-                "vueo_update_state",
-                "vueo_tv_update_state",
-                "vueo_tv_home",
-                "vueo_tv_browse",
-                "vueo_tv_search",
-                "vueo_player_gestures",
-                "vueo_player_subtitles",
+                "tiveo_plugin_health",
+                "tiveo_update_state",
+                "tiveo_tv_update_state",
+                "tiveo_tv_home",
+                "tiveo_tv_browse",
+                "tiveo_tv_search",
+                "tiveo_player_gestures",
+                "tiveo_player_subtitles",
             )
         ).distinct()
 
@@ -169,7 +170,7 @@ object TiveoBackupManager {
             val raw = input.bufferedReader(Charsets.UTF_8).use { it.readText() }
             val root = JSONObject(raw)
 
-            require(root.optString("format") == FORMAT) {
+            require(root.optString("format") in setOf(FORMAT, LEGACY_FORMAT)) {
                 "This file is not a compatible app backup."
             }
 
@@ -246,7 +247,7 @@ object TiveoBackupManager {
             }
 
             appContext.getSharedPreferences(
-                "vueo_plugin_health",
+                "tiveo_plugin_health",
                 Context.MODE_PRIVATE,
             ).edit().clear().commit()
         }
@@ -307,7 +308,10 @@ object TiveoBackupManager {
 
         while (keys.hasNext()) {
             val name = keys.next()
-            groups.optJSONObject(name)?.let { result[name] = it }
+            groups.optJSONObject(name)?.let { group ->
+                val localName = localTiveoPreferenceName(name)
+                if (name == localName || localName !in result) result[localName] = group
+            }
         }
 
         val sourceIsTv = sourcePackage in setOf("com.tiveo.tv", "com.vueo.tv")

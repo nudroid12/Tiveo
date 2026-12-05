@@ -22,7 +22,7 @@ internal object TvSidebarStyleState {
 }
 
 internal object TvSidebarPreferences {
-    private const val PREFS_NAME = "vueo_tv_ui"
+    private const val PREFS_NAME = "tiveo_tv_ui"
     private const val KEY_STYLE = "sidebar_style"
     private const val KEY_HIDE_SIDEBAR = "hide_sidebar"
 

@@ -18,7 +18,7 @@ import java.util.zip.ZipOutputStream
 
 /** Opt-in provider evidence. No frame probes, memory sampler or background writer. */
 object ProviderDiagnostics {
-    private const val PREFS = "vueo_provider_diagnostics"
+    private const val PREFS = "tiveo_provider_diagnostics"
     private const val MAX_EVENTS = 3_000
     private const val MAX_LINE = 1_200
     enum class Tab(val label: String) {
@@ -354,7 +354,7 @@ object ProviderDiagnostics {
 
     fun saveBundle(context: Context): SaveResult {
         install(context)
-        val displayName = "VUEO_Provider_${SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())}.zip"
+        val displayName = "TIVEO_Provider_${SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())}.zip"
         val metadata = buildMetadata(context)
 
         if (Build.VERSION.SDK_INT >= 29) {

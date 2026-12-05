@@ -124,7 +124,7 @@ class TvRuntime(context: Context) {
         val result: Deferred<List<CatalogRow>>,
     )
     private var homeLoad: HomeLoad? = null
-    private val homeCachePrefs = appContext.getSharedPreferences("vueo_tv_home_freshness", Context.MODE_PRIVATE)
+    private val homeCachePrefs = appContext.getSharedPreferences("tiveo_tv_home_freshness", Context.MODE_PRIVATE)
     private val homeStartedAt = SystemClock.elapsedRealtime()
     private val homePresented = AtomicBoolean(false)
 

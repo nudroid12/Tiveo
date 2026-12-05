@@ -277,7 +277,7 @@ private fun extractPlayerImdbId(value: String?): String? =
 
 private fun Context.playerSubtitleDelayMs(mediaKey: String): Int =
     getSharedPreferences(
-        "vueo_player_subtitles",
+        "tiveo_player_subtitles",
         Context.MODE_PRIVATE,
     ).getInt("subtitle_delay_ms:$mediaKey", 0)
         .coerceIn(-60_000, 60_000)
@@ -287,7 +287,7 @@ private fun Context.setPlayerSubtitleDelayMs(
     delayMs: Int,
 ) {
     getSharedPreferences(
-        "vueo_player_subtitles",
+        "tiveo_player_subtitles",
         Context.MODE_PRIVATE,
     ).edit()
         .putInt(
