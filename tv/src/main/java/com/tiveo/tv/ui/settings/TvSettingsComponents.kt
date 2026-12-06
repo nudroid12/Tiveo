@@ -413,7 +413,7 @@ internal fun TvSettingsMasterDetailShell(
             ) {
                 TvFocusLazyColumn(
                     state = categoryListState,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     categories.forEachIndexed { index, category ->
@@ -538,10 +538,11 @@ private fun TvSettingsCategoryRow(
 ) {
     var focused by remember(category.id) { mutableStateOf(false) }
     val showFocus = focused && !focusBlocked
+    val shape = RoundedCornerShape(6.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(50.dp)
             .focusRequester(requester)
             .focusProperties { canFocus = !focusBlocked }
             .onFocusChanged { state ->
@@ -567,11 +568,20 @@ private fun TvSettingsCategoryRow(
             }
             .background(
                 when {
-                    showFocus -> TvDesign.Accent
-                    selected -> TvDesign.SurfaceRaised.copy(alpha = .55f)
-                    else -> Color.Transparent
+                    showFocus -> TvDesign.FocusSurface
+                    selected -> TvDesign.AccentContainer
+                    else -> TvDesign.SurfaceRaised
                 },
-                TvDesign.CardShape,
+                shape,
+            )
+            .border(
+                width = if (showFocus) 2.dp else 1.dp,
+                color = when {
+                    showFocus -> TvDesign.Accent.copy(alpha = .94f)
+                    selected -> TvDesign.Accent.copy(alpha = .28f)
+                    else -> TvDesign.White.copy(alpha = .10f)
+                },
+                shape = shape,
             )
             .focusable()
             .padding(horizontal = 15.dp),
@@ -579,7 +589,7 @@ private fun TvSettingsCategoryRow(
     ) {
         Text(
             text = category.title,
-            color = if (showFocus) TvDesign.OnAccent else if (selected) TvDesign.White else TvDesign.Muted,
+            color = TvDesign.White.copy(alpha = if (showFocus || selected) 1f else .92f),
             fontSize = 16.sp,
             fontWeight = if (showFocus || selected) FontWeight.SemiBold else FontWeight.Medium,
             modifier = Modifier.weight(1f),
@@ -589,7 +599,7 @@ private fun TvSettingsCategoryRow(
         Spacer(Modifier.width(12.dp))
         Text(
             text = "›",
-            color = if (showFocus) TvDesign.OnAccent else if (selected) TvDesign.Muted else Color.Transparent,
+            color = if (showFocus) TvDesign.Accent else TvDesign.White.copy(alpha = .72f),
             fontSize = 20.sp,
         )
     }
