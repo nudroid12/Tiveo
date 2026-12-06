@@ -1,5 +1,6 @@
 package com.tiveo.mobile.ui
 
+import com.tiveo.shared.core.player.AutomaticSubtitlePolicy
 import com.tiveo.shared.core.player.LiveSmartSubs
 import com.tiveo.shared.core.diagnostics.PerformanceDiagnostics
 import com.tiveo.shared.core.diagnostics.PerformanceDiagnostics.Tab
@@ -238,6 +239,7 @@ import com.tiveo.mobile.core.player.PlayerSourceRecoverySession
 import com.tiveo.mobile.core.player.PLAYER_REBUFFER_TIMEOUT_MS
 import com.tiveo.mobile.core.player.PLAYER_RECOVERY_SOURCE_TIMEOUT_MS
 import com.tiveo.mobile.core.player.PLAYER_STARTUP_TIMEOUT_MS
+import com.tiveo.mobile.core.storage.TiveoDataMigration
 import com.tiveo.mobile.core.update.TiveoUpdateManager
 import com.tiveo.mobile.core.model.SubtitleTrack
 import com.tiveo.mobile.core.plugin.PluginStore
@@ -1238,6 +1240,8 @@ internal fun PlayerScreen(
     var subtitleTrackRefreshInProgress by remember(player) {
         mutableStateOf(false)
     }
+    var manualSubtitleChoice by remember(mediaKey, source.url) { mutableStateOf(false) }
+    var automaticSubtitleTrackIds by remember(mediaKey, source.url) { mutableStateOf(emptySet<String>()) }
     var subtitlePreferenceRestored by remember(player) {
         mutableStateOf(false)
     }
@@ -1588,6 +1592,17 @@ internal fun PlayerScreen(
             trackType = C.TRACK_TYPE_TEXT,
             externalSubtitles = externalSubtitles,
         )
+        val autoTrackIds = refreshedTextTracks.asSequence()
+            .filter { choice ->
+                choice.externalSubtitle?.let { !LiveSmartSubs.isSmart(it) }
+                    ?: !AutomaticSubtitlePolicy.isAi(choice.label, choice.selectionId)
+            }
+            .map { it.selectionId }
+            .toSet()
+        if (autoTrackIds.isNotEmpty() && autoTrackIds != automaticSubtitleTrackIds) {
+            automaticSubtitleTrackIds = autoTrackIds
+            if (!manualSubtitleChoice) subtitlePreferenceRestored = false
+        }
         val workspaceTextTracks = mergeDiscoveredSubtitleChoices(
             playerChoices = refreshedTextTracks,
             discoveredSubtitles = latestSubtitles.value,
@@ -1665,7 +1680,7 @@ internal fun PlayerScreen(
             }
         }
 
-        if (!subtitlePreferenceRestored && refreshedTextTracks.isNotEmpty()) {
+        if (!manualSubtitleChoice && !subtitlePreferenceRestored && subtitlePreparationJob?.isActive != true && refreshedTextTracks.isNotEmpty()) {
             val globalSelection =
                 settingsStore.lastSubtitleSelection()
             val contentSelection =
@@ -1806,13 +1821,6 @@ internal fun PlayerScreen(
                 }
 
                 savedTrack != null -> {
-                    if (globalSelection == null) {
-                        settingsStore.setLastSubtitleSelection(
-                            PlayerTrackPolicy.subtitleLanguageSelectionId(
-                                savedTrack.language
-                            )
-                        )
-                    }
                     subtitlePreferenceRestored = true
                     pendingSubtitleSelectionId = null
                     translatingSubtitleSelectionId = null
@@ -2199,7 +2207,7 @@ internal fun PlayerScreen(
             }
 
         val overlayTracksChanged: (Boolean) -> Unit = { choicesChanged ->
-            if (choicesChanged) subtitlePreferenceRestored = false
+            if (choicesChanged && !manualSubtitleChoice) subtitlePreferenceRestored = false
             refreshTrackChoices()
         }
         liveSmartSubs.addTrackListener(overlayTracksChanged)
@@ -2718,6 +2726,7 @@ internal fun PlayerScreen(
             com.tiveo.shared.core.player.SubtitlePreparationDiagnostics.end(span)
         }
 
+        manualSubtitleChoice = true
         subtitlePreferenceRestored = true
         val sameRequestInFlight =
             pendingSubtitleSelectionId == choice.selectionId &&
@@ -2751,6 +2760,7 @@ internal fun PlayerScreen(
         }
 
         subtitlePreparationJob?.cancel()
+        LiveSmartSubs.cancelPending(player)
         val externalSubtitle = choice.externalSubtitle
         smartSubsMessage = null
         if (externalSubtitle == null) {
@@ -2816,7 +2826,7 @@ internal fun PlayerScreen(
                     pendingSubtitleSelectionId == choice.selectionId &&
                     preparedChoice != null
                 ) {
-                    if (forceNetworkRetry && preparedChoice.selected) {
+                    if (forceNetworkRetry && preparedChoice.selected && !LiveSmartSubs.isSmart(externalSubtitle)) {
                         // Explicitly reselecting the active external track is a manual
                         // delivery retry. Re-open the text renderer after the forced
                         // readiness GET has refreshed the session cache.
@@ -2864,6 +2874,7 @@ internal fun PlayerScreen(
                     !selectionConfirmed
                 ) {
                     if (externalSubtitle.providerId == com.tiveo.shared.core.smartsubs.SmartSubsPlaybackBridge.PROVIDER_ID) {
+                        LiveSmartSubs.cancelPending(player)
                         smartSubsMessage = "Malay AI not ready or could not be selected. Retry the track or open Diagnose in Gemini settings."
                     }
                     // Keep the user's requested track as the visible intent. A slow
@@ -2950,6 +2961,7 @@ internal fun PlayerScreen(
             subtitleDelayMs = subtitleDelayMs,
             style = subtitleStyle,
             onDisable = {
+                manualSubtitleChoice = true
                 smartSubsMessage = null
                 subtitlePreparationJob?.cancel()
                 subtitlePreparationJob = null

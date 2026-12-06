@@ -249,6 +249,7 @@ import com.tiveo.mobile.core.player.PlayerSourceRecoverySession
 import com.tiveo.mobile.core.player.PLAYER_REBUFFER_TIMEOUT_MS
 import com.tiveo.mobile.core.player.PLAYER_RECOVERY_SOURCE_TIMEOUT_MS
 import com.tiveo.mobile.core.player.PLAYER_STARTUP_TIMEOUT_MS
+import com.tiveo.mobile.core.storage.TiveoDataMigration
 import com.tiveo.mobile.core.update.TiveoUpdateManager
 import com.tiveo.mobile.core.model.SubtitleTrack
 import com.tiveo.mobile.core.plugin.PluginStore
@@ -1075,6 +1076,12 @@ internal fun MediaDetailsScreen(
     suspend fun refreshPlayerSubtitles(
         expectedVideoId: String,
     ): Int {
+        val generation = sourceDiscoveryGeneration
+        fun isCurrent(): Boolean =
+            selectedPlaybackVideoId == expectedVideoId && sourceDiscovery.subtitleVideoId == expectedVideoId &&
+                sourceDiscoveryGeneration == generation
+
+        if (!isCurrent()) return 0
         val beforeUrls = sourcePickerSubtitles.mapTo(linkedSetOf()) { it.url }
         RuntimeDiagnostics.recordPlayerEvent(
             "Mobile",
@@ -1087,14 +1094,14 @@ internal fun MediaDetailsScreen(
             videoId = expectedVideoId,
             subtitleLanguageCodes = subtitleLanguageCodesForDiscovery(),
             onProgress = { discovered ->
-                if (selectedPlaybackVideoId == expectedVideoId) {
+                if (isCurrent()) {
                     sourcePickerSubtitles =
                         (sourcePickerSubtitles + discovered).distinctBy { it.url }
                 }
             },
         )
 
-        if (selectedPlaybackVideoId != expectedVideoId) return 0
+        if (!isCurrent()) return 0
         sourcePickerSubtitles =
             (sourcePickerSubtitles + refreshed).distinctBy { it.url }
         val added = sourcePickerSubtitles.count { it.url !in beforeUrls }
