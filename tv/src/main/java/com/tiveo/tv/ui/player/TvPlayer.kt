@@ -112,7 +112,6 @@ import com.tiveo.shared.core.player.PlayerSourcePolicy
 import com.tiveo.shared.core.source.SOURCE_RECOVERY_SOURCE_TIMEOUT_MS
 import com.tiveo.shared.core.source.SOURCE_REBUFFER_TIMEOUT_MS
 import com.tiveo.shared.core.source.SOURCE_STARTUP_TIMEOUT_MS
-import com.tiveo.shared.core.source.SourceCandidate
 import com.tiveo.shared.core.source.SourceRecoverySession
 import com.tiveo.shared.core.source.SourceSelector
 import com.tiveo.shared.core.storage.PlayerVideoFit
@@ -132,8 +131,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 internal enum class TvPlayerPanel {
     NONE,
@@ -155,30 +152,7 @@ internal data class TvPlayerOption(
     val sourcePlaying: Boolean = false,
 )
 
-// Persistence launched from this scope survives the Player composable leaving the tree.
-// That lets Back/navigation happen immediately instead of waiting for JSON history writes.
-private val tvPlayerPersistenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 private val tvPlayerCleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-private val tvPlayerPersistenceMutex = Mutex()
-
-private fun enqueueTvPlayerPersistence(
-    block: () -> Unit,
-    afterPersist: (() -> Unit)? = null,
-    onFinished: (() -> Unit)? = null,
-) {
-    tvPlayerPersistenceScope.launch {
-        try {
-            tvPlayerPersistenceMutex.withLock { block() }
-            afterPersist?.let { callback ->
-                withContext(Dispatchers.Main.immediate) { callback() }
-            }
-        } finally {
-            onFinished?.let { callback ->
-                withContext(Dispatchers.Main.immediate) { callback() }
-            }
-        }
-    }
-}
 
 @Composable
 fun TvPlayerScreen(
@@ -757,42 +731,21 @@ fun TvPlayerScreen(
         val position = if (autoNextCompletedCurrent && duration > 0L) duration
             else player.currentPosition.coerceAtLeast(0L)
 
-        // Capture before dispatch so Back -> reopen can resolve the newest cursor
-        // immediately. The event stamp also makes older IO harmless if it finishes
-        // after a newer rewind or episode interaction.
-        val playbackSnapshot = runtime.playbackStore.capturePosition(
+        saveTvPlaybackProgress(
+            runtime = runtime,
             mediaKey = mediaKey,
-            positionMs = position,
-            durationMs = duration,
+            media = media,
+            videoId = bundle.videoId,
+            episode = episode,
+            position = position,
+            duration = duration,
+            backgroundLibrary = backgroundLibrary,
+            notifyPersisted = {
+                libraryProgressRevision += 1
+                onLibraryChanged()
+            },
+            onFinished = onFinished,
         )
-        val persistProgress = {
-            runtime.playbackStore.persistSnapshot(playbackSnapshot)
-            runtime.libraryStore.recordPlayback(
-                media = media,
-                videoId = bundle.videoId,
-                episodeTitle = episode?.title,
-                season = episode?.season,
-                episode = episode?.episode,
-                positionMs = position,
-                durationMs = duration,
-                lastWatchedEpochMs = playbackSnapshot.updatedAtEpochMs,
-            )
-        }
-        val notifyPersisted = {
-            libraryProgressRevision += 1
-            onLibraryChanged()
-        }
-
-        if (backgroundLibrary) {
-            enqueueTvPlayerPersistence(
-                block = persistProgress,
-                afterPersist = notifyPersisted,
-                onFinished = onFinished,
-            )
-        } else {
-            persistProgress()
-            notifyPersisted()
-        }
     }
 
     fun queueEpisodeHandoffProgress(markCompleted: Boolean) {
@@ -835,23 +788,13 @@ fun TvPlayerScreen(
         sourceRecoverySession.markFailed(activeSource.toSourceCandidateForPlayer())
         failedSourceUrls = sourceRecoverySession.failedSourceUrls()
         val latestSources = latestPlayableSources.value
-        val alternateCandidate = if (settings.autoSourceRecoveryEnabled()) {
-            val rankedCandidates = latestSources.map { it.toSourceCandidateForPlayer() }
-            val activeKey = SourceSelector.identityKey(activeSource.toSourceCandidateForPlayer())
-            val nextIndex = rankedCandidates.indexOfFirst { SourceSelector.identityKey(it) == activeKey } + 1
-            sourceRecoverySession.next(
-                rankedSources = rankedCandidates.drop(nextIndex) + rankedCandidates.take(nextIndex),
-                originalLanguage = media.originalLanguage,
-            )
-        } else {
-            null
-        }
-        val alternateKey = alternateCandidate?.let(SourceSelector::identityKey)
-        val alternate = alternateKey?.let { key ->
-            latestSources.firstOrNull {
-                SourceSelector.identityKey(it.toSourceCandidateForPlayer()) == key
-            }
-        }
+        val alternate = selectTvRecoverySource(
+            sourceRecoverySession = sourceRecoverySession,
+            activeSource = activeSource,
+            latestSources = latestSources,
+            originalLanguage = media.originalLanguage,
+            automaticRecoveryEnabled = settings.autoSourceRecoveryEnabled(),
+        )
 
         if (alternate != null) {
             resumeTargetMs = player.currentPosition.coerceAtLeast(positionMs).coerceAtLeast(0L)
@@ -2767,35 +2710,6 @@ fun TvPlayerScreen(
     }
 }
 
-
-private fun StreamSource.toSourceCandidateForPlayer(): SourceCandidate =
-    SourceCandidate(
-        id = buildString {
-            append(providerId)
-            append(':')
-            append(url ?: infoHash ?: name)
-            fileIndex?.let {
-                append(':')
-                append(it)
-            }
-        },
-        name = name,
-        url = url,
-        infoHash = infoHash,
-        fileIndex = fileIndex,
-        quality = quality,
-        codec = codec,
-        hdr = hdr,
-        audio = audio,
-        language = language,
-        sizeBytes = sizeBytes,
-        headers = headers,
-        rankBoost = rankBoost,
-        providerId = providerId,
-        providerName = providerName,
-        serverName = serverName,
-        mimeType = mimeType,
-    )
 
 private suspend fun applyAndConfirmTvSubtitleChoice(
     player: ExoPlayer,

@@ -1,5 +1,7 @@
 package com.tiveo.mobile.ui
 
+import com.tiveo.mobile.core.MobileRuntime
+
 import kotlinx.coroutines.flow.collect
 
 import com.tiveo.shared.core.diagnostics.AppCrashReport
@@ -47,7 +49,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -109,8 +110,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -130,7 +129,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -143,7 +141,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -190,10 +187,7 @@ import com.tiveo.mobile.core.extensions.AddonCategory
 import com.tiveo.mobile.core.extensions.primaryAddonCategory
 import com.tiveo.mobile.core.extensions.ExtensionKind
 import com.tiveo.mobile.core.extensions.MediaExtension
-import com.tiveo.mobile.core.extensions.UnifiedMediaEngine
 import com.tiveo.mobile.core.extensions.SourceRanker
-import com.tiveo.mobile.core.extensions.SourceDiscoveryCache
-import com.tiveo.mobile.core.extensions.CatalogDiscoveryCache
 import com.tiveo.mobile.core.enrichment.MdblistClient
 import com.tiveo.mobile.core.enrichment.MediaRating
 import com.tiveo.mobile.core.enrichment.TmdbEnhancementClient
@@ -219,14 +213,11 @@ import com.tiveo.mobile.core.model.CatalogRow
 import com.tiveo.mobile.BuildConfig
 import com.tiveo.mobile.R
 import com.tiveo.mobile.core.storage.PlaybackStore
-import com.tiveo.mobile.core.storage.LibraryStore
-import com.tiveo.mobile.core.storage.ProfileStore
 import com.tiveo.mobile.core.storage.TiveoProfile
 import com.tiveo.mobile.core.storage.LibraryPlaybackEntry
 import com.tiveo.mobile.core.storage.PreferredQuality
 import com.tiveo.mobile.core.storage.PlayerOrientation
 import com.tiveo.mobile.core.storage.PlayerVideoFit
-import com.tiveo.mobile.core.storage.SettingsStore
 import com.tiveo.mobile.core.player.PlayerSkipKind
 import com.tiveo.mobile.core.player.PlayerSkipRepository
 import com.tiveo.mobile.core.player.PlayerSkipSegment
@@ -239,11 +230,7 @@ import com.tiveo.mobile.core.player.PlayerSourceRecoverySession
 import com.tiveo.mobile.core.player.PLAYER_REBUFFER_TIMEOUT_MS
 import com.tiveo.mobile.core.player.PLAYER_RECOVERY_SOURCE_TIMEOUT_MS
 import com.tiveo.mobile.core.player.PLAYER_STARTUP_TIMEOUT_MS
-import com.tiveo.mobile.core.storage.TiveoDataMigration
-import com.tiveo.mobile.core.update.TiveoUpdateManager
 import com.tiveo.mobile.core.model.SubtitleTrack
-import com.tiveo.mobile.core.plugin.PluginStore
-import com.tiveo.mobile.core.plugin.ProviderCodeSyncManager
 import com.tiveo.mobile.core.plugin.ProviderCodeStore
 import com.tiveo.mobile.core.plugin.ProviderHealthStatus
 import com.tiveo.mobile.core.plugin.ProviderHealthRecord
@@ -257,7 +244,6 @@ import com.tiveo.mobile.core.model.MediaItem
 import com.tiveo.shared.core.media.MediaTypePolicy
 import com.tiveo.mobile.core.model.MediaPerson
 import com.tiveo.mobile.core.model.StreamSource
-import com.tiveo.mobile.core.storage.AddonStore
 import com.tiveo.mobile.ui.components.NetworkImage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -267,13 +253,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-
-private enum class AppTab {
-    HOME,
-    SEARCH,
-    LIBRARY,
-    SETTINGS,
-}
 
 private enum class AppSurface {
     STARTUP,
@@ -290,50 +269,6 @@ internal enum class DetailSurface {
     SOURCES,
     PLAYER,
 }
-
-private enum class SettingsPage {
-    ROOT,
-    VUEO_SYNC,
-    CONTENT_MANAGER,
-    ADDONS,
-    PLUGINS,
-    CATALOG_ORDER,
-    COLLECTIONS,
-    ENHANCEMENTS,
-    TRAKT,
-    TMDB,
-    MDBLIST,
-    GEMINI,
-    PLAYBACK,
-    SUBTITLES,
-    SOURCES,
-    APPEARANCE,
-    DATA_STORAGE,
-    ABOUT,
-}
-
-private fun parentSettingsPage(
-    page: SettingsPage,
-): SettingsPage =
-    when (page) {
-        SettingsPage.ADDONS,
-        SettingsPage.PLUGINS,
-        SettingsPage.COLLECTIONS,
-        SettingsPage.CATALOG_ORDER ->
-            SettingsPage.CONTENT_MANAGER
-
-        SettingsPage.TRAKT,
-        SettingsPage.TMDB,
-        SettingsPage.MDBLIST,
-        SettingsPage.GEMINI ->
-            SettingsPage.ENHANCEMENTS
-
-        SettingsPage.ROOT ->
-            SettingsPage.ROOT
-
-        else ->
-            SettingsPage.ROOT
-    }
 
 internal enum class SearchTypeFilter(
     val label: String,
@@ -360,27 +295,6 @@ internal enum class SearchMode(
 }
 
 // Persist only detail identity and lightweight artwork; playback state stays transient.
-private val MobileDetailSaver = Saver<MediaItem?, ArrayList<String>>(
-    save = { ArrayList(MobileNavigationSnapshot.media(it)) },
-    restore = { MobileNavigationSnapshot.restoreMedia(it) },
-)
-private val MobileDetailStackSaver = Saver<List<MediaItem>, ArrayList<String>>(
-    save = { ArrayList(MobileNavigationSnapshot.stack(it)) },
-    restore = { MobileNavigationSnapshot.restoreStack(it) },
-)
-private val MobileEntitySaver = Saver<MediaEntityTarget?, ArrayList<String>>(
-    save = { target ->
-        arrayListOf(target?.kind?.name.orEmpty(), target?.name?.take(512).orEmpty(),
-            target?.tmdbId?.toString().orEmpty())
-    },
-    restore = { fields ->
-        if (fields.size != 3 || fields[1].isBlank() || fields[1].length > 512) null
-        else MediaEntityKind.entries.firstOrNull { it.name == fields[0] }?.let {
-            MediaEntityTarget(it, fields[1], fields[2].toLongOrNull())
-        }
-    },
-)
-
 @Composable
 fun TiveoApp(
     pendingAccountReturn: String? = null,
@@ -397,15 +311,12 @@ fun TiveoApp(
         }
     }
 
-    val engine = remember { UnifiedMediaEngine { ProfileStore(context.applicationContext).kidsAgeLimit() } }
+    val runtime = remember { MobileRuntime(context.applicationContext) }
+    val engine = runtime.engine
     val settingsRetainedState =
         rememberMobileSettingsRetainedState()
-    val store = remember {
-        AddonStore(context.applicationContext)
-    }
-    val addonConfigurationReloader = remember(engine, store) {
-        com.tiveo.mobile.core.extensions.MobileAddonConfigurationReloader(engine, store)
-    }
+    val store = runtime.store
+    val addonConfigurationReloader = runtime.addonConfigurationReloader
     var addonListRevision by remember { mutableIntStateOf(0) }
     suspend fun reloadConfiguredAddons() {
         val summary = addonConfigurationReloader.reload(onInstalled = {
@@ -419,24 +330,10 @@ fun TiveoApp(
         )
     }
 
-    val pluginStore = remember {
-        PluginStore(context.applicationContext)
-    }
-    val libraryStore = remember {
-        LibraryStore(
-            context.applicationContext
-        )
-    }
-    val profileStore = remember {
-        ProfileStore(
-            context.applicationContext
-        )
-    }
-    val settingsStore = remember {
-        SettingsStore(
-            context.applicationContext
-        )
-    }
+    val pluginStore = runtime.pluginStore
+    val libraryStore = runtime.libraryStore
+    val profileStore = runtime.profileStore
+    val settingsStore = runtime.settingsStore
 
     LaunchedEffect(settingsStore) {
         TiveoPalette.applyTheme(
@@ -446,11 +343,7 @@ fun TiveoApp(
             settingsStore.appAccent()
         )
     }
-    val providerCodeSync = remember {
-        ProviderCodeSyncManager(
-            context.applicationContext
-        )
-    }
+    val providerCodeSync = runtime.providerCodeSync
 
     var profileVersion by remember {
         mutableIntStateOf(0)
@@ -569,40 +462,15 @@ fun TiveoApp(
     }
     val restoringDetail = remember { selectedMedia != null }
 
-    val vueoSync = remember { com.tiveo.shared.core.sync.TiveoSyncService.get(context) }
-    DisposableEffect(vueoSync) { vueoSync.setForeground(true); onDispose { vueoSync.setForeground(false) } }
-    LaunchedEffect(vueoSync) {
-        vueoSync.dataRevision.collect { revision ->
-            if (revision > 0) libraryVersion++
-        }
-    }
-    LaunchedEffect(vueoSync) {
-        vueoSync.profileRevision.collect { revision -> if (revision > 0) profileVersion++ }
-    }
-    LaunchedEffect(vueoSync) {
-        vueoSync.integrationRevision.collect { revision ->
-            if (revision > 0) {
-                withContext(Dispatchers.IO) {
-                    CatalogDiscoveryCache.clearAll(context.applicationContext)
-                    SourceDiscoveryCache.clearAll()
-                }
-                contentVersion++
-            }
-        }
-    }
-    LaunchedEffect(vueoSync) {
-        vueoSync.configurationRevision.collect { revision ->
-            if (revision > 0) {
-                withContext(Dispatchers.IO) {
-                    reloadConfiguredAddons()
-                    providerCodeSync.syncMissing(pluginStore.repositories())
-                    CatalogDiscoveryCache.clearAll(context.applicationContext)
-                    SourceDiscoveryCache.clearAll()
-                }
-                contentVersion++
-            }
-        }
-    }
+    MobileSyncEffects(
+        onLibraryChanged = { libraryVersion++ },
+        onProfileChanged = { profileVersion++ },
+        onContentChanged = { contentVersion++ },
+        reloadConfiguration = {
+            reloadConfiguredAddons()
+            providerCodeSync.syncMissing(pluginStore.repositories())
+        },
+    )
 
     LaunchedEffect(pendingAccountReturn, booting, startupDestinationResolved, showProfilePicker) {
         if (pendingAccountReturn != null && !booting && startupDestinationResolved && !showProfilePicker) {
@@ -640,63 +508,26 @@ fun TiveoApp(
         }
     }
 
-    LaunchedEffect(Unit) {
-        TiveoDataMigration.migrateIfNeeded(
-            context.applicationContext
-        )
-
-        profileStore.ensureDefaultProfile()
-        if (!showProfilePicker) {
-            showProfilePicker = profileStore.shouldShowPickerOnStartup()
-            profilePickerOpenedFromApp = false
-        }
-        profileVersion++
-        startupDestinationResolved = true
-
-        CatalogDiscoveryCache
-            .restoreHome(
-                context.applicationContext
-            )
-
-        SourceDiscoveryCache
-            .clearExpired()
-
-        if (
-            settingsStore
-                .automaticUpdateChecksEnabled()
-        ) {
-            launch {
-                TiveoUpdateManager.check(
-                    context = context.applicationContext,
-                    force = false,
-                )
+    MobileStartupEffect(
+        runtime = runtime,
+        reloadConfiguredAddons = { reloadConfiguredAddons() },
+        onProfileReady = {
+            if (!showProfilePicker) {
+                showProfilePicker = profileStore.shouldShowPickerOnStartup()
+                profilePickerOpenedFromApp = false
             }
-        }
-
-        store.seedDevelopmentDefaultsIfNeeded()
-
-        launch {
-            pluginStore.seedDevelopmentDefaultsIfNeeded()
-            providerCodeSync.syncMissing(
-                pluginStore.repositories()
-            )
-        }
-
-        // Local startup is complete at this point. Do not hold the entire app on
-        // remote addon manifests; cached Home can render while addon preparation
-        // runs through the same bounded coordinator as account/import reloads.
-        booting = false
-        contentVersion++
-
-        launch {
-            reloadConfiguredAddons()
-
-            // Trigger one catalog/search refresh after the configured addon set
-            // has settled. Avoid restarting Home once per manifest.
+            profileVersion++
+            startupDestinationResolved = true
+        },
+        onLocalStartupComplete = {
+            booting = false
+            contentVersion++
+        },
+        onAddonsPrepared = {
             addonsPrepared = true
             contentVersion++
-        }
-    }
+        },
+    )
 
     BackHandler(
         enabled =
@@ -1382,61 +1213,6 @@ fun TiveoApp(
         RuntimeDiagnosticsDialog(onDismiss = { showCrashDiagnostics = false })
     }
 
-}
-
-@Composable
-private fun RowScope.BottomTab(
-    tab: AppTab,
-    selected: AppTab,
-    icon: ImageVector,
-    label: String,
-    onSelect: (AppTab) -> Unit,
-) {
-    NavigationBarItem(
-        selected = selected == tab,
-        onClick = {
-            onSelect(tab)
-        },
-        icon = {
-            Icon(
-                imageVector = icon,
-                contentDescription =
-                    label,
-                modifier =
-                    Modifier.size(
-                        24.dp
-                    ),
-            )
-        },
-        label = {
-            Text(
-                label,
-                fontSize = 10.sp,
-                fontWeight =
-                    if (
-                        selected == tab
-                    ) {
-                        FontWeight.Bold
-                    } else {
-                        FontWeight.Medium
-                    },
-            )
-        },
-        colors =
-            NavigationBarItemDefaults
-                .colors(
-                    selectedIconColor =
-                        TiveoPalette.Accent,
-                    selectedTextColor =
-                        TiveoPalette.Accent,
-                    indicatorColor =
-                        Color.Transparent,
-                    unselectedIconColor =
-                        TiveoPalette.Muted,
-                    unselectedTextColor =
-                        TiveoPalette.Muted,
-                ),
-    )
 }
 
 private fun TiveoProfile.mobileHomeStateKey(): String =
