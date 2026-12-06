@@ -229,6 +229,7 @@ import com.tiveo.mobile.core.player.PlayerSourceRecoverySession
 import com.tiveo.mobile.core.player.PLAYER_REBUFFER_TIMEOUT_MS
 import com.tiveo.mobile.core.player.PLAYER_RECOVERY_SOURCE_TIMEOUT_MS
 import com.tiveo.mobile.core.player.PLAYER_STARTUP_TIMEOUT_MS
+import com.tiveo.mobile.core.storage.TiveoDataMigration
 import com.tiveo.mobile.core.update.TiveoUpdateManager
 import com.tiveo.mobile.core.model.SubtitleTrack
 import com.tiveo.mobile.core.plugin.PluginStore
@@ -544,6 +545,14 @@ internal const val PLAYER_SUBTITLE_LANGUAGE_PREFIX =
 internal const val PLAYER_AUDIO_AUTO =
     PlayerTrackPolicy.AUDIO_AUTO
 
+internal fun mobileRestrictedSubtitleLanguages(settingsStore: SettingsStore): Set<String> =
+    if (settingsStore.subtitleVisibility() == com.tiveo.shared.core.storage.SubtitleVisibility.PREFERRED_ONLY) {
+        com.tiveo.shared.core.player.AutomaticSubtitlePolicy.preferredCodes(
+            settingsStore.preferredSubtitleLanguage().languageCode,
+            settingsStore.secondarySubtitleLanguage().languageCode,
+        )
+    } else emptySet()
+
 internal fun playerPreferredSubtitleLanguageCode(
     settingsStore: SettingsStore,
 ): String? {
@@ -557,6 +566,9 @@ internal fun playerPreferredSubtitleLanguageCode(
         ?.removePrefix(
             PLAYER_SUBTITLE_LANGUAGE_PREFIX
         )
+        ?.takeIf {
+            com.tiveo.shared.core.player.AutomaticSubtitlePolicy.allowsLanguage(it, mobileRestrictedSubtitleLanguages(settingsStore))
+        }
         ?: settingsStore
             .preferredSubtitleLanguage()
             .languageCode
