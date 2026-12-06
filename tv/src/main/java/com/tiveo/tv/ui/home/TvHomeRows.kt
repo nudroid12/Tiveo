@@ -31,7 +31,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
+import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -96,7 +96,7 @@ private val ContinueWatchingHeight = 119.dp
 private val PosterWidth = 114.dp
 private val ContinueShape = RoundedCornerShape(12.dp)
 private val PosterShape = RoundedCornerShape(12.dp)
-private val VerticalRowCacheExtent = 520.dp
+private const val NestedRowPrefetchCount = 2
 private val RowTitleSpacing = 14.dp
 private val RowTitleLineHeight = 22.sp
 
@@ -167,10 +167,7 @@ internal fun TvModernHomeRows(
         TvHomeFocusMemory.horizontalPositionByRow.clear()
         TvHomeFocusMemory.focusedKeyByRow.clear()
     }
-    val verticalCacheWindow = remember {
-        LazyLayoutCacheWindow(ahead = VerticalRowCacheExtent, behind = VerticalRowCacheExtent)
-    }
-    val verticalState = rememberLazyListState(cacheWindow = verticalCacheWindow)
+    val verticalState = rememberLazyListState()
     // A row's horizontal position and its focused card are independent.
     // Keep LazyListState instances above the LazyColumn items so their positions
     // survive row disposal/recomposition during vertical navigation.
@@ -270,9 +267,10 @@ internal fun TvModernHomeRows(
             override val scrollAnimationSpec = defaultBringIntoViewSpec.scrollAnimationSpec
 
             override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-                if (kotlin.math.abs(offset - topInset) < 1f ||
-                    (!rowsLayout.catalogOnly && horizontalFocusRowKey != null) || suspendVerticalAlignment
-                ) return 0f
+                if ((!rowsLayout.catalogOnly && horizontalFocusRowKey != null) || suspendVerticalAlignment) {
+                    return 0f
+                }
+                if (kotlin.math.abs(offset - topInset) < 1f) return 0f
                 val distance = offset - topInset
                 if (distance < 0f && !verticalState.canScrollBackward) return 0f
                 return distance
@@ -587,7 +585,7 @@ internal fun TvModernHomeRows(
             modifier = modifier
                 .fillMaxWidth()
                 .height(rowsLayout.viewportHeight)
-                .then(if (rowsLayout.catalogOnly) Modifier.clipToBounds() else Modifier)
+                .clipToBounds()
                 .onPreviewKeyEvent { event ->
                     if (!rowsLayout.catalogOnly && event.type == KeyEventType.KeyDown) {
                         when (event.key) {
@@ -673,6 +671,7 @@ internal fun TvModernHomeRows(
                                 .coerceIn(0, row.entries.lastIndex.coerceAtLeast(0)),
                             firstVisibleItemScrollOffset = position?.firstVisibleItemScrollOffset
                                 ?.coerceAtLeast(0) ?: 0,
+                            prefetchStrategy = LazyListPrefetchStrategy(nestedPrefetchItemCount = NestedRowPrefetchCount),
                         )
                     }
                 }
