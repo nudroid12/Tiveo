@@ -85,47 +85,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal enum class TvRoute {
-    STARTUP,
-    HOME,
-    SEARCH,
-    LIBRARY,
-    SETTINGS,
-    DNA,
-    PROFILE,
-    DETAIL,
-    ENTITY_RESULTS,
-    COLLECTION_FOLDER,
-    SOURCE,
-    PLAYER,
-}
-
-private data class TvEntityReturnDetailState(
-    val media: MediaItem,
-    val libraryEntry: LibraryPlaybackEntry?,
-    val episode: EpisodeItem?,
-    val initialPositionMs: Long,
-    val backStack: List<MediaItem>,
-    val returnRoute: TvRoute,
-)
-
-private val TvRoute.topBarTab: String?
-    get() = when (this) {
-        TvRoute.HOME -> "Home"
-        TvRoute.SEARCH -> "Search"
-        TvRoute.LIBRARY -> "Library"
-        TvRoute.SETTINGS -> "Settings"
-        else -> null
-    }
-
-private val retainedDetailParentRoutes = setOf(
-    TvRoute.HOME,
-    TvRoute.SEARCH,
-    TvRoute.LIBRARY,
-    TvRoute.ENTITY_RESULTS,
-    TvRoute.COLLECTION_FOLDER,
-)
-
 @Composable
 fun TiveoTvApp(
     onExit: () -> Unit = {},
@@ -182,12 +141,11 @@ fun TiveoTvApp(
     var manualSourceSessionId by remember { mutableIntStateOf(-1) }
     var updatePromptRelease by remember { mutableStateOf<TvUpdateRelease?>(null) }
     var detailBackStack by navigation.detailBackStackState
-    var entityReturnDetailState by remember { mutableStateOf<TvEntityReturnDetailState?>(null) }
 
-    var profileReturnRoute by remember { mutableStateOf(TvRoute.HOME) }
-    var profilePickerOpenedFromApp by remember { mutableStateOf(false) }
-    var profilePickerManageOnOpen by remember { mutableStateOf(false) }
-    var dnaReturnRoute by remember { mutableStateOf(TvRoute.HOME) }
+    var profileReturnRoute by navigation.profileReturnRouteState
+    var profilePickerOpenedFromApp by navigation.profilePickerOpenedFromAppState
+    var profilePickerManageOnOpen by navigation.profilePickerManageOnOpenState
+    var dnaReturnRoute by navigation.dnaReturnRouteState
     var detailReturnRoute by navigation.detailReturnRouteState
     var sourceReturnRoute by navigation.sourceReturnRouteState
     // After Sources -> Details, render Details directly instead of revealing/recreating
@@ -265,110 +223,12 @@ fun TiveoTvApp(
         watchNextSyncToken++
     }
 
-    fun navigate(label: String) {
-        if (route.topBarTab == label) return
-        if (label == "Search") PerformanceDiagnostics.captureRuntimeEvent("SEARCH_TAB_PRESS")
-        route = when (label) {
-            "Home" -> TvRoute.HOME
-            "Search" -> TvRoute.SEARCH
-            "Library" -> TvRoute.LIBRARY
-            "Settings" -> TvRoute.SETTINGS
-            else -> route
-        }
-    }
-
-    fun returnFromTab(destination: TvRoute) {
-        val navigationHadFocus = topBar.hasFocus
-        route = destination
-        if (navigationHadFocus) destination.topBarTab?.let(topBar::focus)
-    }
-
-    fun openDna(from: TvRoute) {
-        dnaReturnRoute = from
-        route = TvRoute.DNA
-    }
-
-    fun openProfilePicker(from: TvRoute, manage: Boolean = false) {
-        profileReturnRoute = from
-        profilePickerManageOnOpen = manage
-        profilePickerOpenedFromApp = true
-        route = TvRoute.PROFILE
-    }
-
-    fun openDetail(media: MediaItem, from: TvRoute) {
-        detailReturnedFromSource = false
-        selectedEntityTarget = null
-        entityReturnDetailState = null
-        selectedMedia = media
-        selectedLibraryEntry = null
-        selectedEpisode = null
-        initialPositionMs = 0L
-        detailBackStack = emptyList()
-        detailReturnRoute = from
-        route = TvRoute.DETAIL
-    }
-
-    fun openPlaybackDetail(entry: LibraryPlaybackEntry, from: TvRoute) {
-        detailReturnedFromSource = false
-        selectedEntityTarget = null
-        entityReturnDetailState = null
-        selectedMedia = entry.media
-        selectedLibraryEntry = entry
-        selectedEpisode = null
-        initialPositionMs = 0L
-        detailBackStack = emptyList()
-        detailReturnRoute = from
-        route = TvRoute.DETAIL
-    }
-
-    fun openEntityResults(target: MediaEntityTarget) {
-        val media = selectedMedia ?: return
-        entityReturnDetailState = TvEntityReturnDetailState(
-            media = media,
-            libraryEntry = selectedLibraryEntry,
-            episode = selectedEpisode,
-            initialPositionMs = initialPositionMs,
-            backStack = detailBackStack,
-            returnRoute = detailReturnRoute,
-        )
-        selectedEntityTarget = target
-        route = TvRoute.ENTITY_RESULTS
-    }
-
-    fun closeEntityResults() {
-        val previous = entityReturnDetailState
-        selectedEntityTarget = null
-        entityReturnDetailState = null
-        if (previous == null) {
-            route = TvRoute.DETAIL
-            return
-        }
-        selectedMedia = previous.media
-        selectedLibraryEntry = previous.libraryEntry
-        selectedEpisode = previous.episode
-        initialPositionMs = previous.initialPositionMs
-        detailBackStack = previous.backStack
-        detailReturnRoute = previous.returnRoute
-        route = TvRoute.DETAIL
-    }
-
-    fun openDetailFromEntityResults(media: MediaItem) {
-        detailReturnedFromSource = false
-        selectedMedia = media
-        selectedLibraryEntry = null
-        selectedEpisode = null
-        initialPositionMs = 0L
-        detailBackStack = emptyList()
-        detailReturnRoute = TvRoute.ENTITY_RESULTS
-        route = TvRoute.DETAIL
-    }
-
     LaunchedEffect(channelLink, route) {
         val link = channelLink ?: return@LaunchedEffect
         if (route == TvRoute.STARTUP || route == TvRoute.PROFILE) return@LaunchedEffect
         val media = withContext(Dispatchers.IO) { com.tiveo.tv.channels.TvHomeChannels.resolve(context.applicationContext, link) }
         onChannelConsumed(link)
-        if (media != null) openDetail(media, TvRoute.HOME)
+        if (media != null) navigation.openDetail(media, TvRoute.HOME)
         else {
             val uri = android.net.Uri.parse(link)
             if (uri.getQueryParameter("media") == null && com.tiveo.tv.channels.TvHomeChannels.accepts(uri)) {
@@ -418,52 +278,6 @@ fun TiveoTvApp(
         playerReturnRoute = TvRoute.HOME
         launcherAutoPlayKey = mediaKey
         route = TvRoute.SOURCE
-    }
-
-    fun finishCloseDetail() {
-        detailMotionClosing = false
-        val previous = detailBackStack.lastOrNull()
-        if (previous != null) {
-            PerformanceDiagnostics.captureRuntimeEvent(
-                "DETAIL_BACK_RELATED remaining=${detailBackStack.size - 1}",
-            )
-            detailBackStack = detailBackStack.dropLast(1)
-            selectedMedia = previous
-            selectedLibraryEntry = null
-            selectedEpisode = null
-            initialPositionMs = 0L
-        } else {
-            val returnRoute = detailReturnRoute
-            val retainedParent = returnRoute in retainedDetailParentRoutes && !detailReturnedFromSource
-            PerformanceDiagnostics.captureRuntimeEvent(
-                "DETAIL_BACK_REQUEST retainedParent=$retainedParent parent=${returnRoute.name}",
-            )
-            // Detach the heavy Detail payload in the same snapshot as the route
-            // change. Browsing parents stay composed underneath Details, so Back
-            // reveals the existing parent instead of rebuilding its grid/tree.
-            selectedMedia = null
-            selectedLibraryEntry = null
-            selectedEpisode = null
-            initialPositionMs = 0L
-            detailReturnedFromSource = false
-            route = returnRoute
-            PerformanceDiagnostics.captureRuntimeEvent(
-                "DETAIL_ROUTE_RETURN target=${returnRoute.name} retainedParent=$retainedParent",
-            )
-            if (retainedParent) {
-                detailParentRevealRoute = returnRoute
-                detailParentRevealTraceToken += 1
-            }
-        }
-    }
-
-    fun closeDetail() {
-        if (detailMotionClosing) return
-        val tunedRetainedBack = detailBackStack.isEmpty() &&
-            detailReturnRoute in retainedDetailParentRoutes && !detailReturnedFromSource &&
-            TvMotionTuning.active(TvMotionGroup.BACK) && !TvMotionTuning.reduceMotion &&
-            TvMotionTuning.get(TvMotionGroup.BACK).style != TvMotionStyle.NONE
-        if (tunedRetainedBack) detailMotionClosing = true else finishCloseDetail()
     }
 
     LaunchedEffect(route, selectedMedia?.id, selectedMedia?.type, selectedEpisode?.id) {
@@ -609,12 +423,12 @@ fun TiveoTvApp(
                         refreshToken = refreshToken,
                         active = route == TvRoute.HOME,
                         topBar = topBar,
-                        onOpenMedia = { openDetail(it, TvRoute.HOME) },
+                        onOpenMedia = { navigation.openDetail(it, TvRoute.HOME) },
                         onOpenCollection = { collection, folder ->
                             collectionId = collection; collectionFolderId = folder
                             route = TvRoute.COLLECTION_FOLDER
                         },
-                        onResume = { openPlaybackDetail(it, TvRoute.HOME) },
+                        onResume = { navigation.openPlaybackDetail(it, TvRoute.HOME) },
                         onBack = onExit,
                     )
                     }
@@ -633,8 +447,8 @@ fun TiveoTvApp(
                         session = searchSession,
                         active = route == TvRoute.SEARCH,
                         topBar = topBar,
-                        onOpenMedia = { openDetail(it, TvRoute.SEARCH) },
-                        onBack = { returnFromTab(TvRoute.HOME) },
+                        onOpenMedia = { navigation.openDetail(it, TvRoute.SEARCH) },
+                        onBack = { navigation.returnFromTab(TvRoute.HOME, topBar) },
                     )
                 }
 
@@ -650,9 +464,9 @@ fun TiveoTvApp(
                         refreshToken = refreshToken,
                         active = route == TvRoute.LIBRARY,
                         topBar = topBar,
-                        onOpenMedia = { openDetail(it, TvRoute.LIBRARY) },
-                        onResume = { openPlaybackDetail(it, TvRoute.LIBRARY) },
-                        onBack = { returnFromTab(TvRoute.HOME) },
+                        onOpenMedia = { navigation.openDetail(it, TvRoute.LIBRARY) },
+                        onResume = { navigation.openPlaybackDetail(it, TvRoute.LIBRARY) },
+                        onBack = { navigation.returnFromTab(TvRoute.HOME, topBar) },
                     )
                 }
 
@@ -661,13 +475,13 @@ fun TiveoTvApp(
                         runtime = runtime,
                         active = route == TvRoute.SETTINGS,
                         dataVersion = refreshToken,
-                        onManageProfiles = { openProfilePicker(TvRoute.SETTINGS) },
+                        onManageProfiles = { navigation.openProfilePicker(TvRoute.SETTINGS) },
                         topBar = topBar,
-                        onNavigate = ::navigate,
-                        onProfile = { openDna(TvRoute.SETTINGS) },
-                        onBack = { returnFromTab(TvRoute.HOME) },
+                        onNavigate = navigation::navigate,
+                        onProfile = { navigation.openDna(TvRoute.SETTINGS) },
+                        onBack = { navigation.returnFromTab(TvRoute.HOME, topBar) },
                         onDataChanged = { notifyLibraryChanged() },
-                        onResetComplete = { openProfilePicker(TvRoute.HOME) },
+                        onResetComplete = { navigation.openProfilePicker(TvRoute.HOME) },
                     )
                 }
 
@@ -676,8 +490,8 @@ fun TiveoTvApp(
                         runtime = runtime,
                         dataVersion = refreshToken,
                         active = route == TvRoute.DNA,
-                        onSwitchProfiles = { openProfilePicker(TvRoute.DNA) },
-                        onBack = { returnFromTab(dnaReturnRoute) },
+                        onSwitchProfiles = { navigation.openProfilePicker(TvRoute.DNA) },
+                        onBack = { navigation.returnFromTab(dnaReturnRoute, topBar) },
                     )
                 }
 
@@ -718,7 +532,7 @@ fun TiveoTvApp(
                             initial = media,
                             initialLibraryEntry = selectedLibraryEntry,
                             active = route == TvRoute.DETAIL,
-                            onBack = ::closeDetail,
+                            onBack = navigation::closeDetail,
                             onWatch = { enriched, episode, startPositionMs ->
                                 selectedMedia = enriched
                                 selectedEpisode = episode
@@ -735,7 +549,7 @@ fun TiveoTvApp(
                                 selectedEpisode = null
                                 initialPositionMs = 0L
                             },
-                            onOpenEntity = ::openEntityResults,
+                            onOpenEntity = navigation::openEntityResults,
                             onLibraryChanged = { notifyLibraryChanged() },
                         )
                     }
@@ -754,7 +568,7 @@ fun TiveoTvApp(
                                     fixedPosterTitleHeight = true,
                                     image = { url, label, modifier -> com.tiveo.tv.ui.TvNetworkImage(url, label, modifier) },
                                     onBack = { route = TvRoute.HOME },
-                                    onMedia = { openDetail(it, TvRoute.COLLECTION_FOLDER) },
+                                    onMedia = { navigation.openDetail(it, TvRoute.COLLECTION_FOLDER) },
                                 )
                             }
                         }
@@ -780,8 +594,8 @@ fun TiveoTvApp(
                             runtime = runtime,
                             target = target,
                             active = route == TvRoute.ENTITY_RESULTS,
-                            onBack = ::closeEntityResults,
-                            onOpenMedia = ::openDetailFromEntityResults,
+                            onBack = navigation::closeEntityResults,
+                            onOpenMedia = navigation::openDetailFromEntityResults,
                         )
                     }
                 }
@@ -951,7 +765,7 @@ fun TiveoTvApp(
                     canFocus = route.topBarTab != null && modalDepth == 0 && !topBar.focusBlocked &&
                         (route != TvRoute.HOME || homeRetainedState.routeFocusAnchor == null),
                     onNavigate = { tab ->
-                        if (route.topBarTab != null && modalDepth == 0 && !topBar.focusBlocked) navigate(tab)
+                        if (route.topBarTab != null && modalDepth == 0 && !topBar.focusBlocked) navigation.navigate(tab)
                     },
                     onReturnToContent = {
                         if (!topBar.focusBlocked) route.topBarTab?.let(topBar::returnToContent)
@@ -970,7 +784,7 @@ fun TiveoTvApp(
                         mediaKey = "${media.type}:${media.id}",
                         parentRoute = parent,
                         closing = detailMotionClosing,
-                        onExitFinished = ::finishCloseDetail,
+                        onExitFinished = navigation::finishCloseDetail,
                     ) {
                         DisposableEffect(media.id, media.type, media.sourceExtensionId, parent) {
                             PerformanceDiagnostics.captureRuntimeEvent(
@@ -987,7 +801,7 @@ fun TiveoTvApp(
                             initial = media,
                             initialLibraryEntry = selectedLibraryEntry,
                             active = route == TvRoute.DETAIL,
-                            onBack = ::closeDetail,
+                            onBack = navigation::closeDetail,
                             onWatch = { enriched, episode, startPositionMs ->
                                 selectedMedia = enriched
                                 selectedEpisode = episode
@@ -1004,7 +818,7 @@ fun TiveoTvApp(
                                 selectedEpisode = null
                                 initialPositionMs = 0L
                             },
-                            onOpenEntity = ::openEntityResults,
+                            onOpenEntity = navigation::openEntityResults,
                             onLibraryChanged = { notifyLibraryChanged() },
                         )
                     }

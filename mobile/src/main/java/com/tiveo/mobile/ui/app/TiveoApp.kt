@@ -385,23 +385,26 @@ fun TiveoApp(
     var startupDestinationResolved by remember {
         mutableStateOf(false)
     }
-    var selectedMedia by rememberSaveable(navigationOwner, stateSaver = MobileDetailSaver) {
+    val selectedMediaState = rememberSaveable(navigationOwner, stateSaver = MobileDetailSaver) {
         mutableStateOf<MediaItem?>(null)
     }
-    var selectedEntityTarget by rememberSaveable(navigationOwner, stateSaver = MobileEntitySaver) {
+    var selectedMedia by selectedMediaState
+    val selectedEntityTargetState = rememberSaveable(navigationOwner, stateSaver = MobileEntitySaver) {
         mutableStateOf<MediaEntityTarget?>(null)
     }
+    var selectedEntityTarget by selectedEntityTargetState
     var selectedCollectionId by rememberSaveable(navigationOwner) { mutableStateOf<String?>(null) }
     var selectedFolderId by rememberSaveable(navigationOwner) { mutableStateOf<String?>(null) }
     val collectionUiState = rememberSaveableStateHolder()
     var selectedCatalogRow by remember {
         mutableStateOf<CatalogRow?>(null)
     }
-    var mediaBackStack by rememberSaveable(navigationOwner, stateSaver = MobileDetailStackSaver) {
+    val mediaBackStackState = rememberSaveable(navigationOwner, stateSaver = MobileDetailStackSaver) {
         mutableStateOf<List<MediaItem>>(
             emptyList()
         )
     }
+    var mediaBackStack by mediaBackStackState
     var libraryVersion by remember {
         mutableIntStateOf(0)
     }
@@ -432,11 +435,17 @@ fun TiveoApp(
     var profilePickerOpenedFromApp by rememberSaveable {
         mutableStateOf(false)
     }
-    var playFeatured by remember { mutableStateOf(false) }
-    var selectedLibraryEntry by remember {
+    val playFeaturedState = remember { mutableStateOf(false) }
+    var playFeatured by playFeaturedState
+    val selectedLibraryEntryState = remember {
         mutableStateOf<
             LibraryPlaybackEntry?
         >(null)
+    }
+    var selectedLibraryEntry by selectedLibraryEntryState
+
+    val navigation = remember(selectedMediaState, selectedEntityTargetState, selectedLibraryEntryState, mediaBackStackState) {
+        MobileNavigation(selectedMediaState, selectedEntityTargetState, selectedLibraryEntryState, mediaBackStackState, playFeaturedState)
     }
 
     // rememberSaveable inputs reset live state, but Android restoration does not validate
@@ -690,7 +699,7 @@ fun TiveoApp(
                             contentRevision = contentVersion,
                             image = { url, label, modifier -> com.tiveo.mobile.ui.components.NetworkImage(url, label, modifier) },
                             onBack = { selectedCollectionId = null; selectedFolderId = null },
-                            onMedia = { item -> selectedLibraryEntry = null; mediaBackStack = emptyList(); selectedMedia = item },
+                            onMedia = { item -> navigation.openDetails(item) },
                         )
                     }
                 }
@@ -709,9 +718,7 @@ fun TiveoApp(
                             selectedCatalogRow = null
                         },
                         onMediaClick = { item ->
-                            selectedLibraryEntry = null
-                            mediaBackStack = emptyList()
-                            selectedMedia = item
+                            navigation.openDetails(item)
                         },
                     )
                 }
@@ -727,12 +734,7 @@ fun TiveoApp(
                             selectedEntityTarget = null
                         },
                         onMediaClick = { next ->
-                            selectedMedia?.let { current ->
-                                mediaBackStack = mediaBackStack + current
-                            }
-                            selectedLibraryEntry = null
-                            selectedMedia = next
-                            selectedEntityTarget = null
+                            navigation.openEntityResult(next)
                         },
                     )
                 }
@@ -752,27 +754,10 @@ fun TiveoApp(
                             libraryVersion++
                         },
                         onBack = {
-                            playFeatured = false
-                            val previous =
-                                mediaBackStack.lastOrNull()
-
-                            if (previous == null) {
-                                selectedMedia = null
-                                selectedLibraryEntry = null
-                            } else {
-                                selectedMedia = previous
-                                mediaBackStack =
-                                    mediaBackStack.dropLast(1)
-                            }
+                            navigation.closeDetails()
                         },
                         onMediaClick = { next ->
-                            selectedMedia?.let { current ->
-                                mediaBackStack =
-                                    mediaBackStack + current
-                            }
-
-                            selectedLibraryEntry = null
-                            selectedMedia = next
+                            navigation.openRelated(next)
                         },
                         onEntityClick = { target ->
                             selectedEntityTarget = target
@@ -860,27 +845,15 @@ fun TiveoApp(
                                     }
                                 },
                                 onPlayFeatured = { item ->
-                                    mediaBackStack = emptyList()
-                                    selectedLibraryEntry = null
-                                    playFeatured = true
-                                    selectedMedia = item
+                                    navigation.openFeatured(item)
                                 },
                                 onMediaClick = {
                                     playFeatured = false
-                                    mediaBackStack =
-                                        emptyList()
-                                    selectedLibraryEntry =
-                                        null
-                                    selectedMedia = it
+                                    navigation.openDetails(it)
                                 },
                                 onPlaybackClick = {
                                     entry ->
-                                    mediaBackStack =
-                                        emptyList()
-                                    selectedLibraryEntry =
-                                        entry
-                                    selectedMedia =
-                                        entry.media
+                                    navigation.openPlaybackDetails(entry)
                                 },
                                 onOpenCollection = { collection, folder ->
                                     selectedCollectionId = collection; selectedFolderId = folder
@@ -923,11 +896,7 @@ fun TiveoApp(
                         listState =
                             searchListState,
                         onMediaClick = {
-                            mediaBackStack =
-                                emptyList()
-                            selectedLibraryEntry =
-                                null
-                            selectedMedia = it
+                            navigation.openDetails(it)
                         },
                     )
 
@@ -942,21 +911,12 @@ fun TiveoApp(
                             libraryVersion++
                         },
                         onMediaClick = {
-                            mediaBackStack =
-                                emptyList()
-                            selectedLibraryEntry =
-                                null
-                            selectedMedia = it
+                            navigation.openDetails(it)
                         },
                         onPlaybackClick = {
                             entry ->
 
-                            mediaBackStack =
-                                emptyList()
-                            selectedLibraryEntry =
-                                entry
-                            selectedMedia =
-                                entry.media
+                            navigation.openPlaybackDetails(entry)
                         },
                     )
 
