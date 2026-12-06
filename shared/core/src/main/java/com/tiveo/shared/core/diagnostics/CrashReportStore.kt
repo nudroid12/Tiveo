@@ -6,7 +6,6 @@ import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import android.util.AtomicFile
-import com.tiveo.shared.core.storage.migrateTiveoPreferenceNames
 import org.json.JSONObject
 import java.io.File
 
@@ -14,7 +13,6 @@ import java.io.File
 class TiveoApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        migrateTiveoPreferenceNames(this)
         RuntimeDiagnostics.install(this)
     }
 }

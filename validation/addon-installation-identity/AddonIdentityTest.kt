@@ -2,7 +2,6 @@ package com.tiveo.shared.core.extensions
 
 import android.content.Context
 import com.tiveo.shared.core.storage.ContentManagerStore
-import com.tiveo.mobile.core.extensions.MobileAddonConfigurationReloader
 import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -153,7 +152,7 @@ class AddonIdentityTest {
         val store = ContentManagerStore(Context())
         val engine = com.tiveo.mobile.core.extensions.UnifiedMediaEngine()
         store.add(firstUrl); store.add(secondUrl); store.setAddonEnabled(firstUrl, false)
-        val reload = MobileAddonConfigurationReloader(engine, store) { addon(it) }
+        val reload = AddonConfigurationReloader(engine, store, "Test") { addon(it) }
         val first = reload.reload()
         assertEquals(2, first.loaded); assertEquals(0, first.conflicts)
         assertEquals(2, engine.stremioAddons().size)
@@ -167,9 +166,9 @@ class AddonIdentityTest {
         val store = ContentManagerStore(Context())
         val engine = com.tiveo.mobile.core.extensions.UnifiedMediaEngine()
         store.add(firstUrl); store.add(secondUrl)
-        MobileAddonConfigurationReloader(engine, store) { addon(it) }.reload()
+        AddonConfigurationReloader(engine, store, "Test") { addon(it) }.reload()
         store.setAddonEnabled(secondUrl, false)
-        val failed = MobileAddonConfigurationReloader(engine, store) { throw IOException() }.reload(forceRefresh = true)
+        val failed = AddonConfigurationReloader(engine, store, "Test") { throw IOException() }.reload(forceRefresh = true)
         assertEquals(2, failed.failed)
         assertEquals(2, engine.stremioAddons().size)
         assertFalse(engine.isExtensionEnabled(key(addon(secondUrl))))

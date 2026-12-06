@@ -6,7 +6,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import com.tiveo.mobile.core.extensions.SourceDiscoveryCache
 import com.tiveo.mobile.core.extensions.CatalogDiscoveryCache
-import com.tiveo.mobile.core.storage.TiveoDataMigration
 import com.tiveo.mobile.core.update.TiveoUpdateManager
 import kotlinx.coroutines.launch
 
@@ -20,10 +19,6 @@ internal fun MobileStartupEffect(
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
-        TiveoDataMigration.migrateIfNeeded(
-            context.applicationContext
-        )
-
         runtime.profileStore.ensureDefaultProfile()
         onProfileReady()
 

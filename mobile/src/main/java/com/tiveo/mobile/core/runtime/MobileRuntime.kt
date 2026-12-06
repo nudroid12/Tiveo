@@ -1,7 +1,8 @@
 package com.tiveo.mobile.core
 
 import android.content.Context
-import com.tiveo.mobile.core.extensions.MobileAddonConfigurationReloader
+import com.tiveo.mobile.core.extensions.ExtensionInstaller
+import com.tiveo.shared.core.extensions.AddonConfigurationReloader
 import com.tiveo.mobile.core.extensions.UnifiedMediaEngine
 import com.tiveo.mobile.core.plugin.PluginStore
 import com.tiveo.mobile.core.plugin.ProviderCodeSyncManager
@@ -15,7 +16,7 @@ internal class MobileRuntime(context: Context) {
     val profileStore = ProfileStore(appContext)
     val engine = UnifiedMediaEngine { profileStore.kidsAgeLimit() }
     val store = AddonStore(appContext)
-    val addonConfigurationReloader = MobileAddonConfigurationReloader(engine, store)
+    val addonConfigurationReloader = AddonConfigurationReloader(engine, store, platform = "Mobile", loadManifest = ExtensionInstaller::installStremioAddon)
     val pluginStore = PluginStore(appContext)
     val libraryStore = LibraryStore(appContext)
     val settingsStore = SettingsStore(appContext)

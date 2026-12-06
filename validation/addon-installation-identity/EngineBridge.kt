@@ -1,6 +1,5 @@
-package com.tiveo.mobile.core.extensions
+package com.tiveo.shared.core.extensions
 
-typealias MediaExtension = com.tiveo.shared.core.extensions.MediaExtension
 class UnifiedMediaEngine {
     private val registry = com.tiveo.shared.core.extensions.InstalledExtensionRegistry()
     fun stremioAddons() = registry.installed()
@@ -8,7 +7,4 @@ class UnifiedMediaEngine {
     fun uninstall(id: String) { registry.uninstall(id) }
     fun setExtensionEnabled(id: String, enabled: Boolean) { registry.setEnabled(id, enabled) }
     fun isExtensionEnabled(id: String) = registry.isEnabled(id)
-}
-object ExtensionInstaller {
-    suspend fun installStremioAddon(url: String): MediaExtension = error("Inject the manifest loader")
 }

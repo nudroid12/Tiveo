@@ -230,7 +230,6 @@ import com.tiveo.mobile.core.player.PlayerSourceRecoverySession
 import com.tiveo.mobile.core.player.PLAYER_REBUFFER_TIMEOUT_MS
 import com.tiveo.mobile.core.player.PLAYER_RECOVERY_SOURCE_TIMEOUT_MS
 import com.tiveo.mobile.core.player.PLAYER_STARTUP_TIMEOUT_MS
-import com.tiveo.mobile.core.storage.TiveoDataMigration
 import com.tiveo.mobile.core.update.TiveoUpdateManager
 import com.tiveo.mobile.core.model.SubtitleTrack
 import com.tiveo.mobile.core.plugin.PluginStore
