@@ -81,7 +81,7 @@ internal fun TvHomePresentation(
         IntSize(MODERN_HOME_LOGO_WIDTH.roundToPx(), MODERN_HOME_LOGO_HEIGHT.roundToPx())
     }
     val contentStartPadding = MODERN_HOME_CONTENT_START_PADDING
-    val rowsViewportFraction = MODERN_HOME_ROWS_VIEWPORT_FRACTION
+    val rowsViewportFraction = .35f
 
     var firstLeftPress by remember { mutableLongStateOf(0L) }
     var catalogFocus by remember { mutableStateOf<TvHomeEntry?>(null) }
@@ -200,10 +200,11 @@ internal fun TvHomePresentation(
         val screenHeight = maxHeight
         // Keep the viewport fixed as focus moves between different card sizes.
         val portraitContentHeight = TvHomeRowKind.POSTERS.homeRowContentHeight(density)
+        val alignCardsAtBottom = true && !catalogOnly
         val rowsViewportHeight = maxOf(
             screenHeight * rowsViewportFraction,
-            portraitContentHeight + 4.dp,
-        ).coerceAtMost(screenHeight * .52f)
+            portraitContentHeight + (if (alignCardsAtBottom) HomeRowBottomGap else 4.dp),
+        ).coerceAtMost(if (alignCardsAtBottom) (screenHeight - 12.dp).coerceAtLeast(1.dp) else screenHeight * .52f)
 
         val heroArtworkExtension = screenHeight * .03f
         val heroHeight = (screenHeight - rowsViewportHeight + 38.dp + heroArtworkExtension)
@@ -253,6 +254,7 @@ internal fun TvHomePresentation(
                         } else rowsViewportHeight,
                         startPadding = if (catalogOnly) 28.dp else contentStartPadding,
                         portraitCards = catalogOnly,
+                        alignCardsAtBottom = alignCardsAtBottom,
                         catalogOnly = catalogOnly,
                         fixedFocus = TvHomeFocusPreferences.isFixed(context),
                     ),
