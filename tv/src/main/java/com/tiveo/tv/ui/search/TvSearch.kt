@@ -1380,6 +1380,7 @@ private fun TvSearchPosterTile(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        Spacer(Modifier.height(3.dp))
         Text(
             text = listOfNotNull(
                 SearchPolicy.releaseYear(item).takeIf { it > 0 }?.toString()
