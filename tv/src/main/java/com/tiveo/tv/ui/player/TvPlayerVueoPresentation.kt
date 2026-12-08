@@ -293,7 +293,6 @@ internal fun TiveoPlayerPresentation(
             }
         }
 
-        val errorSourcesRequester = remember { FocusRequester() }
         playbackError?.takeIf { activePanel == TvPlayerPanel.NONE }?.let { message ->
             Column(
                 modifier = Modifier.align(Alignment.Center)
@@ -306,15 +305,8 @@ internal fun TiveoPlayerPresentation(
                 TiveoPlayerPromptButton(
                     text = "Retry", requester = errorRequester,
                     upRequester = FocusRequester.Cancel,
-                    downRequester = errorSourcesRequester,
-                    onInteraction = onInteraction, onClick = onRetryPlayback,
-                )
-                TiveoPlayerPromptButton(
-                    text = "Sources", requester = errorSourcesRequester,
-                    upRequester = errorRequester,
                     downRequester = progressRequester,
-                    onInteraction = onInteraction,
-                    onClick = { onOpenPanel(TvPlayerPanel.SOURCES) },
+                    onInteraction = onInteraction, onClick = onRetryPlayback,
                 )
             }
         }
