@@ -151,6 +151,19 @@ class PluginStore(context: Context) {
         }
     }
 
+    internal fun replaceIfCurrent(
+        previous: PluginRepositoryDescriptor,
+        updated: PluginRepositoryDescriptor,
+    ) {
+        synchronized(repositoryWriteLock) {
+            if (updated.manifestUrl != previous.manifestUrl || updated == previous) return
+            val installed = repositories()
+            if (previous !in installed) return
+            saveRepositories(installed.map { if (it == previous) updated else it })
+            PluginRuntimeCache.clear()
+        }
+    }
+
     fun remove(manifestUrl: String) {
         synchronized(repositoryWriteLock) {
             saveRepositories(repositories().filterNot { it.manifestUrl == manifestUrl })
@@ -238,7 +251,7 @@ class PluginStore(context: Context) {
         "provider:${repository.manifestUrl}:${provider.id}"
 
     companion object {
-        private const val PREFS_NAME = "tiveo_plugins"
+        private const val PREFS_NAME = "vueo_plugins"
         private const val KEY_PLUGINS_ENABLED = "plugins_enabled"
         private const val KEY_REPOSITORIES_JSON = "repositories_json"
         private const val KEY_TMDB_API_KEY = "tmdb_api_key"
