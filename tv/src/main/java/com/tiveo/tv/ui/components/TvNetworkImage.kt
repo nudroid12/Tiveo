@@ -189,7 +189,7 @@ private object TvImageCache {
             connection.connectTimeout = 7_000
             connection.readTimeout = 10_000
             connection.instanceFollowRedirects = true
-            connection.setRequestProperty("User-Agent", "VUEO-TV")
+            connection.setRequestProperty("User-Agent", "TIVEO-TV")
 
             if (connection.responseCode !in 200..299) return null
             val contentLength = connection.contentLengthLong

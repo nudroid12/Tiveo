@@ -4,6 +4,7 @@ import com.tiveo.shared.core.storage.RecommendationEngine
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import com.tiveo.shared.core.extensions.AddonConfigurationReloader
 import com.tiveo.shared.core.extensions.AddonInstallationIdentity
 import com.tiveo.shared.core.extensions.CatalogDiscoveryCache
 import com.tiveo.shared.core.extensions.StremioAddonExtension
@@ -34,7 +35,6 @@ import com.tiveo.shared.core.storage.PlaybackStore
 import com.tiveo.shared.core.storage.ProfileStore
 import com.tiveo.shared.core.storage.SettingsStore
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -125,7 +125,7 @@ class TvRuntime(context: Context) {
         val result: Deferred<List<CatalogRow>>,
     )
     private var homeLoad: HomeLoad? = null
-    private val homeCachePrefs = appContext.getSharedPreferences("vueo_tv_home_freshness", Context.MODE_PRIVATE)
+    private val homeCachePrefs = appContext.getSharedPreferences("tiveo_tv_home_freshness", Context.MODE_PRIVATE)
     private val homeStartedAt = SystemClock.elapsedRealtime()
     private val homePresented = AtomicBoolean(false)
 
@@ -386,13 +386,7 @@ class TvRuntime(context: Context) {
         }
         addonsPrepared = false
         try {
-            if (pruneRemoved) {
-                val configured = content.manifestUrls().map { it.trim() }.toSet()
-                engine.stremioAddons()
-                    .filter { it.descriptor.baseUrl.trim() !in configured }
-                    .forEach { engine.uninstall(it.descriptor.installationId) }
-            }
-            val summary = installConfiguredAddons()
+            val summary = installConfiguredAddons(pruneRemoved = pruneRemoved)
             CatalogDiscoveryCache.clearAll(appContext)
             return summary
         } finally {
@@ -402,30 +396,17 @@ class TvRuntime(context: Context) {
         }
     }
 
-    private suspend fun installConfiguredAddons(): TvAddonRefreshSummary =
-        coroutineScope {
-            val results = content.manifestUrls().map { manifestUrl ->
-                async {
-                    val result = runCatching {
-                        StremioAddonExtension.fromManifestUrlWithRetry(manifestUrl)
-                    }
-                    result.onSuccess { extension ->
-                        if (manifestUrl.trim() in content.manifestUrls().map(String::trim)) {
-                            content.migrateAddonCatalogIdentity(extension.descriptor)
-                            engine.install(extension) { content.isAddonEnabled(manifestUrl) }
-                        }
-                        traceHome("manifest_ready")
-                        signalAddonChange()
-                    }
-                    result.exceptionOrNull()?.let { if (it is kotlinx.coroutines.CancellationException) throw it }
-                    result
-                }
-            }.awaitAll()
-            TvAddonRefreshSummary(
-                refreshed = results.count { it.isSuccess },
-                failed = results.count { it.isFailure },
-            )
+    private val addonReloader = AddonConfigurationReloader(engine, content, platform = "TV") { url ->
+        StremioAddonExtension.fromManifestUrlWithRetry(url)
+    }
+
+    private suspend fun installConfiguredAddons(pruneRemoved: Boolean = false): TvAddonRefreshSummary {
+        val summary = addonReloader.reload(forceRefresh = true, pruneRemoved = pruneRemoved) {
+            traceHome("manifest_ready")
+            signalAddonChange()
         }
+        return TvAddonRefreshSummary(refreshed = summary.loaded, failed = summary.failed)
+    }
 
     suspend fun reloadPersistentConfiguration() {
         content.seedDevelopmentDefaultsIfNeeded()
