@@ -139,6 +139,7 @@ internal fun TiveoPlayerPresentation(
     onPlayPause: () -> Unit,
     onRetryPlayback: () -> Unit,
     onRestart: () -> Unit,
+    onManualSkip: (() -> Unit)?,
     onSeekImmediateBy: (Long) -> Unit,
     onSeekBy: (Long) -> Unit,
     onSeekCommit: () -> Unit,
@@ -223,6 +224,7 @@ internal fun TiveoPlayerPresentation(
             onInteraction = onChromeInteraction,
             onPlayPause = onPlayPause,
             onRestart = onRestart,
+            onManualSkip = onManualSkip,
             onSeekImmediateBy = onSeekImmediateBy,
             onSeekBy = onSeekBy,
             onSeekCommit = onSeekCommit,
@@ -551,6 +553,7 @@ private fun TiveoPlayerControls(
     onInteraction: () -> Unit,
     onPlayPause: () -> Unit,
     onRestart: () -> Unit,
+    onManualSkip: (() -> Unit)?,
     onSeekImmediateBy: (Long) -> Unit,
     onSeekBy: (Long) -> Unit,
     onSeekCommit: () -> Unit,
@@ -577,11 +580,15 @@ private fun TiveoPlayerControls(
         "S${it.season} E${it.episode} • ${it.title.ifBlank { "Episode ${it.episode}" }}"
     }
 
+    val manualSkipRequester = remember { FocusRequester() }
     val bottomActions = buildList {
-        if (hasSubtitles) add(TiveoPlayerChromeAction(Icons.Rounded.Subtitles, "Subs", subtitlesRequester, TvPlayerPanel.SUBTITLES))
-        if (hasAudio) add(TiveoPlayerChromeAction(Icons.Rounded.VolumeUp, "Audio", audioRequester, TvPlayerPanel.AUDIO))
-        if (hasSources) add(TiveoPlayerChromeAction(Icons.Rounded.SwapHoriz, "Sources", sourcesRequester, TvPlayerPanel.SOURCES))
-        if (hasEpisodes) add(TiveoPlayerChromeAction(Icons.Rounded.List, "Episodes", episodesRequester, TvPlayerPanel.EPISODES))
+        if (onManualSkip != null) {
+            add(VueoPlayerChromeAction(Icons.Rounded.SkipNext, "Skip OP", manualSkipRequester, onManualSkip))
+        }
+        if (hasSubtitles) add(TiveoPlayerChromeAction(Icons.Rounded.Subtitles, "Subs", subtitlesRequester) { onOpenPanel(TvPlayerPanel.SUBTITLES) })
+        if (hasAudio) add(TiveoPlayerChromeAction(Icons.Rounded.VolumeUp, "Audio", audioRequester) { onOpenPanel(TvPlayerPanel.AUDIO) })
+        if (hasSources) add(TiveoPlayerChromeAction(Icons.Rounded.SwapHoriz, "Sources", sourcesRequester) { onOpenPanel(TvPlayerPanel.SOURCES) })
+        if (hasEpisodes) add(TiveoPlayerChromeAction(Icons.Rounded.List, "Episodes", episodesRequester) { onOpenPanel(TvPlayerPanel.EPISODES) })
     }
     val bottomDefaultRequester = bottomActions.firstOrNull()?.requester ?: FocusRequester.Cancel
 
@@ -771,7 +778,7 @@ private fun TiveoPlayerControls(
                                     leftRequester = bottomActions.getOrNull(index - 1)?.requester ?: FocusRequester.Cancel,
                                     rightRequester = bottomActions.getOrNull(index + 1)?.requester ?: FocusRequester.Cancel,
                                     onInteraction = onInteraction,
-                                    onClick = { onOpenPanel(action.panel) },
+                                    onClick = action.onClick,
                                 )
                             }
                         }
@@ -786,7 +793,7 @@ private data class TiveoPlayerChromeAction(
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val label: String,
     val requester: FocusRequester,
-    val panel: TvPlayerPanel,
+    val onClick: () -> Unit,
 )
 
 // Keep workspace fades and shallow panel travel in sync, including on close.
