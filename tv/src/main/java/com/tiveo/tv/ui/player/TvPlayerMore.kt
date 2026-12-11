@@ -183,7 +183,7 @@ internal fun TiveoPlayerMoreWorkspace(
                             leftRequester = fitRequester,
                             onInteraction = onInteraction,
                         ) { onSkipSegmentsChange(!skipSegmentsEnabled) }
-                        VueoMoreToggleRow(
+                        TiveoMoreToggleRow(
                             label = "Manual Skip (+1:30)",
                             checked = manualSkipEnabled,
                             requester = manualSkipRequester,

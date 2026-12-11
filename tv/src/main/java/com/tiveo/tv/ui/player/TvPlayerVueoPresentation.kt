@@ -583,7 +583,7 @@ private fun TiveoPlayerControls(
     val manualSkipRequester = remember { FocusRequester() }
     val bottomActions = buildList {
         if (onManualSkip != null) {
-            add(VueoPlayerChromeAction(Icons.Rounded.SkipNext, "Skip OP", manualSkipRequester, onManualSkip))
+            add(TiveoPlayerChromeAction(Icons.Rounded.SkipNext, "Skip OP", manualSkipRequester, onManualSkip))
         }
         if (hasSubtitles) add(TiveoPlayerChromeAction(Icons.Rounded.Subtitles, "Subs", subtitlesRequester) { onOpenPanel(TvPlayerPanel.SUBTITLES) })
         if (hasAudio) add(TiveoPlayerChromeAction(Icons.Rounded.VolumeUp, "Audio", audioRequester) { onOpenPanel(TvPlayerPanel.AUDIO) })
